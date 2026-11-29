@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBgBrush" Color="#0F1117"/>
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#151821"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1B1E2A"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#202432"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#2A3042"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#30364A"/>
+    <SolidColorBrush x:Key="InputBgBrush" Color="#141720"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F4F6FB"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9AA4BC"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#07111A"/>
+    <SolidColorBrush x:Key="GreenVBrush" Color="#16A34A"/>
+    <SolidColorBrush x:Key="RedEBrush" Color="#DC2626"/>
+    <SolidColorBrush x:Key="CadAccentBrush" Color="#10B981"/>
+    <SolidColorBrush x:Key="CadBannerBgBrush" Color="#112923"/>
+    <SolidColorBrush x:Key="SegmentBgBrush" Color="#12151E"/>
+    <LinearGradientBrush x:Key="HeaderStripeBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0284C7" Offset="0"/>
+        <GradientStop Color="#38BDF8" Offset="0.5"/>
+        <GradientStop Color="#10B981" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>
