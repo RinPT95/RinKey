@@ -1,0 +1,147 @@
+<Window x:Class="RinKey.UI.TrayPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" Width="324" SizeToContent="Height"
+        Deactivated="Window_Deactivated" SizeChanged="Window_SizeChanged"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+    <Border Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="14" Margin="10" Padding="14">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.32"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <Grid Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="22" Height="22" Margin="0,0,8,0"/>
+                    <TextBlock Text="RinKey" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtPopupVersion" Text="2.4.1" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Button Content="ⓘ" ToolTip="Thông tin tác giả &amp; bản quyền" Style="{StaticResource TitleBarButton}" Width="24" Height="24" Click="BtnAbout_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{DynamicResource SegmentBgBrush}" CornerRadius="9" Padding="3">
+                    <UniformGrid Columns="2">
+                        <Button x:Name="BtnModeV" Content="V" FontWeight="Bold" FontSize="13" Height="30" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnModeV_Click"/>
+                        <Button x:Name="BtnModeE" Content="E" FontWeight="Bold" FontSize="13" Height="30" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnModeE_Click"/>
+                    </UniformGrid>
+                </Border>
+
+                <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" CornerRadius="9" Padding="3">
+                    <UniformGrid Columns="2">
+                        <Button x:Name="BtnMechHook" Content="Hook" FontWeight="SemiBold" FontSize="12.5" Height="30" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechHook_Click"/>
+                        <Button x:Name="BtnMechIme" Content="IME" FontWeight="SemiBold" FontSize="12.5" Height="30" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechIme_Click"/>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+
+            <Separator Background="{DynamicResource BorderBrush}" Margin="0,0,0,10"/>
+
+            <DockPanel Margin="0,0,0,6">
+                <TextBlock Text="KIỂU GÕ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtInputMethodHint" Text="Gõ kiểu Telex" FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Button x:Name="BtnTelex" Content="Telex" Style="{StaticResource PillButton}" Margin="0,0,6,0" Padding="14,5" Click="BtnTelex_Click"/>
+                <Button x:Name="BtnVni" Content="VNI" Style="{StaticResource PillButton}" Margin="0,0,6,0" Padding="14,5" Click="BtnVni_Click"/>
+                <Button x:Name="BtnOtherMethod" Content="Khác ▾" Style="{StaticResource PillButton}" Padding="12,5" Click="BtnOtherMethod_Click"/>
+            </StackPanel>
+
+            <DockPanel Margin="0,0,0,6">
+                <TextBlock Text="BẢNG MÃ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtEncodingHint" Text="Unicode" FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Button x:Name="BtnEncUnicode" Content="Unicode" Style="{StaticResource PillButton}" Margin="0,0,5,0" Padding="11,5" Click="BtnEncUnicode_Click"/>
+                <Button x:Name="BtnEncVni" Content="VNI" Style="{StaticResource PillButton}" Margin="0,0,5,0" Padding="11,5" Click="BtnEncVni_Click"/>
+                <Button x:Name="BtnEncTcvn3" Content="TCVN3" Style="{StaticResource PillButton}" Margin="0,0,5,0" Padding="11,5" Click="BtnEncTcvn3_Click"/>
+                <Button x:Name="BtnEncOther" Content="Khác ▾" Style="{StaticResource PillButton}" Padding="10,5" Click="BtnEncOther_Click"/>
+            </StackPanel>
+
+            <UniformGrid Columns="3" Margin="0,0,0,12">
+                <Button x:Name="BtnCardSpell" Style="{StaticResource PillButton}" Margin="0,0,6,0" Height="64" Click="BtnCardSpell_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="📖" FontSize="17" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Chính tả" FontSize="11.5" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BtnCardMacro" Style="{StaticResource PillButton}" Margin="3,0,3,0" Height="64" Click="BtnCardMacro_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="⚡" FontSize="17" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Gõ tắt" FontSize="11.5" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BtnCardPerApp" Style="{StaticResource PillButton}" Margin="6,0,0,0" Height="64" Click="BtnCardPerApp_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="☰" FontSize="17" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Theo ứng dụng" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <Separator Background="{DynamicResource BorderBrush}" Margin="0,0,0,8"/>
+
+            <Button x:Name="BtnOpenCadMode" Content="📐  CAD / MicroStation (Font-Aware)" Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnOpenCad_Click"/>
+            <Button Content="🔄  Chuyển mã..." Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnOpenConverter_Click"/>
+            <Button Content="📋  Chuyển mã Clipboard" Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnConvertClipboard_Click"/>
+            <Button Content="📝  Bảng gõ tắt..." Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnOpenMacro_Click"/>
+            <Button x:Name="BtnToggleStartup" Content="🚀  Khởi động cùng Windows: Tắt" Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnToggleStartup_Click"/>
+            <Button x:Name="BtnToggleGuiStyle" Content="⇄  Giao diện mới / cũ" Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnToggleGuiStyle_Click"/>
+            <Button Content="☕  Thông tin bản quyền &amp; Donate" Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent"
+                    HorizontalContentAlignment="Left" Padding="8,7" Click="BtnAbout_Click"/>
+
+            <Separator Background="{DynamicResource BorderBrush}" Margin="0,8,0,10"/>
+
+            <UniformGrid Columns="4">
+                <Button Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent" Padding="2,4" Click="BtnSettings_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="⚙" FontSize="16" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Cài đặt" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent" Padding="2,4" Click="BtnRestart_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="↻" FontSize="16" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Khởi động lại" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent" Padding="2,4" Click="BtnAdmin_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="🛡" FontSize="16" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Chạy Admin" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource PillButton}" BorderThickness="0" Background="Transparent" Padding="2,4" Click="BtnExit_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="⏻" FontSize="16" Foreground="#EF4444" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Thoát" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </StackPanel>
+    </Border>
+</Window>

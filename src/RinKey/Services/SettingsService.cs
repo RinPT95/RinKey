@@ -1,0 +1,145 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using RinKey.Models;
+
+namespace RinKey.Services;
+
+public static class SettingsService
+{
+    private static readonly string AppDataFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RinKey");
+    private static readonly string SettingsPath = Path.Combine(AppDataFolder, "settings.json");
+    private static readonly string BackupPath = Path.Combine(AppDataFolder, "settings.json.bak");
+
+    /// <summary>Global synchronization lock protecting AppSettings collections across UI, Hook, and Timer threads.</summary>
+    public static readonly object StateSyncRoot = new();
+
+    private static readonly object TimerLock = new();
+    private static Timer? _debounceTimer;
+    private static AppSettings? _pendingSettings;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static AppSettings Load()
+    {
+        Directory.CreateDirectory(AppDataFolder);
+
+        // Try primary settings.json first; if corrupted (e.g., sudden power outage), auto-recover from .bak!
+        var loaded = TryDeserializeFile(SettingsPath) ?? TryDeserializeFile(BackupPath);
+        if (loaded != null)
+        {
+            NormalizeLoadedSettings(loaded);
+            return loaded;
+        }
+
+        return new AppSettings();
+    }
+
+    private static AppSettings? TryDeserializeFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            string json = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void NormalizeLoadedSettings(AppSettings loaded)
+    {
+        loaded.Macros ??= new();
+        loaded.AppRules ??= new();
+        loaded.CustomKeys ??= new();
+        loaded.ToggleEvHotkey ??= new HotkeyBinding { Ctrl = true, Shift = true, VirtualKey = 0 };
+        loaded.RestoreWordHotkey ??= new HotkeyBinding { Ctrl = true, VirtualKey = 0x20 };
+        loaded.ToggleMechanismHotkey ??= new HotkeyBinding { Shift = true, Alt = true, VirtualKey = 0 };
+        loaded.FunctionHotkeys ??= new FunctionHotkeysConfig();
+        loaded.Cad ??= new CadSettings();
+        if (string.IsNullOrWhiteSpace(loaded.UpdateManifestUrl) ||
+            loaded.UpdateManifestUrl.Contains("rinkey-vn/rinkey", StringComparison.OrdinalIgnoreCase))
+        {
+            loaded.UpdateManifestUrl = "https://api.github.com/repos/duytien19952009-byte/RinKey/releases/latest";
+        }
+
+        var ciMap = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        if (loaded.RememberedAppStates != null)
+        {
+            foreach (var kv in loaded.RememberedAppStates)
+                ciMap[kv.Key] = kv.Value;
+        }
+        loaded.RememberedAppStates = ciMap;
+    }
+
+    /// <summary>Debounced background save (zero latency on keyboard hook / UI thread).</summary>
+    public static void SaveDebounced(AppSettings settings, int delayMs = 350)
+    {
+        lock (TimerLock)
+        {
+            _pendingSettings = settings;
+            if (_debounceTimer == null)
+            {
+                _debounceTimer = new Timer(_ => FlushPending(), null, delayMs, Timeout.Infinite);
+            }
+            else
+            {
+                _debounceTimer.Change(delayMs, Timeout.Infinite);
+            }
+        }
+    }
+
+    public static void FlushPending()
+    {
+        AppSettings? toSave;
+        lock (TimerLock)
+        {
+            toSave = _pendingSettings;
+            _pendingSettings = null;
+        }
+        if (toSave != null) Save(toSave);
+    }
+
+    public static void Save(AppSettings settings)
+    {
+        string json;
+        // Serialize under StateSyncRoot so concurrent UI/Hook edits NEVER throw "Collection was modified"!
+        lock (StateSyncRoot)
+        {
+            try
+            {
+                json = JsonSerializer.Serialize(settings, JsonOptions);
+            }
+            catch
+            {
+                return;
+            }
+        }
+
+        lock (TimerLock)
+        {
+            try
+            {
+                Directory.CreateDirectory(AppDataFolder);
+                string tempPath = SettingsPath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                if (File.Exists(SettingsPath))
+                {
+                    try { File.Copy(SettingsPath, BackupPath, overwrite: true); } catch { }
+                }
+                File.Move(tempPath, SettingsPath, overwrite: true);
+            }
+            catch { }
+        }
+    }
+}
