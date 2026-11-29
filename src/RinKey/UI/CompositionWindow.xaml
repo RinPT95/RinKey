@@ -1,0 +1,21 @@
+<Window x:Class="RinKey.UI.CompositionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        SizeToContent="WidthAndHeight" IsHitTestVisible="False">
+    <Border Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource GreenVBrush}"
+            BorderThickness="1.5" CornerRadius="8" Padding="10,4" Margin="4">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.35"/>
+        </Border.Effect>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Background="{DynamicResource GreenVBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,8,0">
+                <TextBlock Text="IME" FontSize="10" FontWeight="Bold" Foreground="White"/>
+            </Border>
+            <TextBlock x:Name="TxtComposition" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" TextDecorations="Underline"/>
+        </StackPanel>
+    </Border>
+</Window>

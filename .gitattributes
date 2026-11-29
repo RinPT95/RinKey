@@ -1,0 +1,21 @@
+* text=auto
+
+# Keep Windows batch & Inno Setup scripts strictly CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.iss text eol=crlf
+
+# Keep C#, XAML, YAML, Markdown clean LF
+*.cs text eol=lf
+*.xaml text eol=lf
+*.csproj text eol=lf
+*.sln text eol=crlf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+
+# Binary assets
+*.ico binary
+*.png binary
+*.exe binary
+*.zip binary

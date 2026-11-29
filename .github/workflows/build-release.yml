@@ -1,0 +1,135 @@
+name: Build, Self-Test & Release RinKey (Setup.exe + Portable)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version number (e.g. 2.1.1)'
+        required: false
+        default: '2.1.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build, Self-Test & Package Windows x64
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } elseif ("${{ github.event.inputs.release_version }}" -ne "") {
+            $v = "${{ github.event.inputs.release_version }}"
+          } else {
+            $v = "2.1.1"
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Building RinKey version: $v"
+
+      - name: Setup .NET 8.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Self-Contained Single-File RinKey.exe (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/RinKey/RinKey.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:Version=${{ steps.ver.outputs.version }} `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:IncludeAllContentForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o publish/win-x64
+
+      - name: Run Built-in Automated Self-Test Suite (75+ Tests)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "publish/win-x64/RinKey.exe" -ArgumentList "--selftest", "--silent" -Wait -PassThru
+          if (Test-Path "publish/win-x64/selftest_report.txt") {
+            Get-Content "publish/win-x64/selftest_report.txt"
+            Remove-Item "publish/win-x64/selftest_report.txt" -Force
+          }
+          if ($p.ExitCode -ne 0) {
+            Write-Error "RinKey Self-Test FAILED with exit code $($p.ExitCode)"
+            exit 1
+          }
+
+      - name: Ensure Inno Setup 6 (ISCC) is available
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build Windows Installer (RinKey_Setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & "$iscc" "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer/RinKey_Setup.iss
+          Get-ChildItem dist/
+
+      - name: Assemble Release Distribution Package & SHA-256 Checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path release_out | Out-Null
+          Copy-Item "dist/RinKey_Setup_$v.exe" "release_out/"
+          Compress-Archive -Path "publish/win-x64/*", "README.md", "LICENSE" -DestinationPath "release_out/RinKey_Portable_${v}_win-x64.zip" -Force
+
+          $hashes = Get-ChildItem release_out/* | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            "$h  $($_.Name)"
+          }
+          $hashes | Out-File -FilePath "release_out/SHA256SUMS.txt" -Encoding utf8
+          Get-Content "release_out/SHA256SUMS.txt"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RinKey-Windows-x64-v${{ steps.ver.outputs.version }}
+          path: release_out/*
+          retention-days: 30
+
+      - name: Publish GitHub Release (on Tag v* push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "RinKey v${{ steps.ver.outputs.version }} — Bộ gõ Tiếng Việt cho Windows"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## RinKey v${{ steps.ver.outputs.version }} — Bộ cài đặt chính thức (Windows x64)
+
+            **Copyright © Tiến Phạm — Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai**  
+            Facebook: https://www.facebook.com/rinnpham.81/
+
+            ### Tải về & Cài đặt
+            - **`RinKey_Setup_${{ steps.ver.outputs.version }}.exe`**: Bộ cài đặt chuẩn Windows (tự tạo Desktop Shortcut, Start Menu, tự khởi động âm thầm cùng Windows và có trình gỡ cài đặt).
+            - **`RinKey_Portable_${{ steps.ver.outputs.version }}_win-x64.zip`**: Bản chạy ngay không cần cài đặt (Self-Contained .NET 8 — không thiếu DLL trên mọi máy Windows 10/11).
+            - **`SHA256SUMS.txt`**: Mã kiểm tra toàn vẹn tệp.
+
+            ### Donate ủng hộ Cafe ☕
+            - Ngân hàng: **MB Bank** — Số tài khoản: **`6696669669`** (Tiến Phạm)
+          files: |
+            release_out/RinKey_Setup_*.exe
+            release_out/RinKey_Portable_*_win-x64.zip
+            release_out/SHA256SUMS.txt
