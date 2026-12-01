@@ -1,0 +1,27 @@
+# Build & Publish outputs
+bin/
+obj/
+publish/
+dist/
+release_out/
+Distribution_Package/
+*.user
+*.suo
+*.cache
+*.log
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.sln.iml
+
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# macOS build outputs
+macos/build/
+macos/dist/
+.DS_Store
