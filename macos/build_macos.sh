@@ -56,7 +56,7 @@ cp "$SCRIPT_DIR/Resources/RinKey_Logo.png" "$APP_BUNDLE/Contents/Resources/RinKe
 
 codesign --force --deep --sign - "$APP_BUNDLE"
 
-echo "[4/5] Chay tu kiem thu tu dong 115+ ca test (--selftest)..."
+echo "[4/5] Chay tu kiem thu tu dong 130+ ca test (--selftest)..."
 "$APP_BUNDLE/Contents/MacOS/RinKey" --selftest
 
 echo "[5/5] Dong goi bo cai dat .dmg (keo tha vao Applications) va .zip..."

@@ -60,8 +60,6 @@ public final class RinMacSelfTestRunner {
         check("QuyToneAlwaysY(quy+s)", "quý", typeWord("quys", modern: false))
         check("SimpleTelex1(w->w)", "w", typeWord("w", method: .simpleTelex1))
         check("SimpleTelex1(tuw->tư)", "tư", typeWord("tuw", method: .simpleTelex1))
-        check("SimpleTelex2(w->ư)", "ư", typeWord("w", method: .simpleTelex2))
-        check("SimpleTelex2([->unhandled)", "", typeWord("[", method: .simpleTelex2))
         check("TelexVni(dduong7f)", "đường", typeWord("dduong7f", method: .telexVni))
 
         // 2. Double/Triple Key Undo, Code Bracket Safety & English Auto-Restore

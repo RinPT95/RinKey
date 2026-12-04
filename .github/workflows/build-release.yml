@@ -86,7 +86,7 @@ jobs:
           & "$iscc" "/DMyAppVersion=$v" installer/RinKey_Setup.iss
           New-Item -ItemType Directory -Force -Path win_out | Out-Null
           Copy-Item "dist/RinKey_Setup_$v.exe" "win_out/"
-          Compress-Archive -Path "publish/win-x64/*", "README.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x64.zip" -Force
+          Compress-Archive -Path "publish/win-x64/*", "README.md", "HUONG_DAN_SU_DUNG.md", "CHANGELOG.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x64.zip" -Force
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4

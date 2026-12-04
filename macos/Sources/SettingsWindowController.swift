@@ -209,7 +209,7 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         btnReset.frame = NSRect(x: 12, y: 84, width: 268, height: 32)
         v.addSubview(btnReset)
 
-        let btnSelfTest = NSButton(title: "🧪 Tự kiểm thử 115+ ca test", target: self, action: #selector(onRunSelfTest))
+        let btnSelfTest = NSButton(title: "🧪 Tự kiểm thử 130+ ca test", target: self, action: #selector(onRunSelfTest))
         btnSelfTest.bezelStyle = .rounded
         btnSelfTest.frame = NSRect(x: 290, y: 84, width: 196, height: 32)
         v.addSubview(btnSelfTest)
@@ -437,7 +437,7 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         btnCopyDonate.frame = NSRect(x: 506, y: 30, width: 130, height: 32)
         donateBox.addSubview(btnCopyDonate)
 
-        v.addSubview(makeLabel("Giai đoạn 1 → 13 (v\(RinSystemMacService.version)): Tối ưu Zero-Lag O(1) ComposeTable & MacroTable, tự ghép vần ươ hai chiều (nuwocs → nước, nguwoif → người), hỗ trợ gi+w (giwx → giữ), bảo vệ code arr[0], sửa VIQR '(', tự khôi phục từ tiếng Anh (win, law, teams...), bảng gõ tắt NSTableView trực quan và 115+ ca tự kiểm thử.",
+        v.addSubview(makeLabel("Giai đoạn 1 → 13 (v\(RinSystemMacService.version)): Tối ưu Zero-Lag O(1) ComposeTable & MacroTable, tự ghép vần ươ hai chiều (nuwocs → nước, nguwoif → người), hỗ trợ gi+w (giwx → giữ), bảo vệ code arr[0], sửa VIQR '(', tự khôi phục từ tiếng Anh (win, law, teams...), bảng gõ tắt NSTableView trực quan và 130+ ca tự kiểm thử.",
                                frame: NSRect(x: 16, y: 16, width: 652, height: 82), size: 11.5, secondary: true))
 
         item.view = v

@@ -39,7 +39,7 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [3/4] Dang chay bo tu kiem thu 125+ ca test loi go tieng Viet, RTF va ma hoa...
+echo [3/4] Dang chay bo tu kiem thu 150+ ca test loi go tieng Viet, RTF va ma hoa...
 "%~dp0publish\win-x64\RinKey.exe" --selftest --silent
 set "TEST_EXIT=%errorlevel%"
 if exist "%~dp0publish\win-x64\selftest_report.txt" (

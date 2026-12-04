@@ -11,7 +11,45 @@
   - Khắc phục lỗi nháy đúp biểu tượng khay hệ thống để mở cài đặt bị đảo nhầm trạng thái V/E; tự khóa tổ hợp `Ctrl + Shift` khi đang trong Game/ứng dụng thuộc diện Loại trừ (`TslGame.exe`, `Terminal`...).
   - Khởi tạo sẵn `HWND` ngầm ngay khi chạy `--minimized` lúc khởi động máy để thông điệp `WM_SHOW_RINKEY` và `WM_EXIT_RINKEY` (`--replace`) luôn hoạt động 100%; kích hoạt cơ chế xóa chọn Autocomplete nguyên tử (`U+202F`) cho thanh địa chỉ Chrome/Edge/Firefox & ô Excel; bảo vệ nhóm `\fonttbl` / `\stylesheet` khi chuyển mã RTF Word; nạp sẵn Clipboard trước khi gửi gộp `Backspace + Ctrl+V` chống nháy chữ và chống xóa kép trong CAD.
 - **Phát triển mạnh giao diện Fluent 2 (Windows) & AppKit (macOS) đẹp hơn, dễ nhìn hơn**:
-  - Thiết kế lại hệ màu Sáng/Tối tương phản cao với Brush đóng băng (`po:Freeze="True"`), cửa sổ co giãn & phóng to linh hoạt, thanh cuộn mảnh hiện đại, thẻ cài đặt gắn biểu tượng trực quan, thanh tìm kiếm Gõ tắt tức thì, hiển thị tiếng Việt rõ ràng cho quy tắc ứng dụng, công cụ Dán/Sao chép/Đếm ký tự trong tab Chuyển mã, bảng `NSTableView` trực quan trên macOS và mở rộng lên **125+ ca tự kiểm thử Windows** + **115+ ca tự kiểm thử macOS**.
+  - Thiết kế lại hệ màu Sáng/Tối tương phản cao với Brush đóng băng (`po:Freeze="True"`), cửa sổ co giãn & phóng to linh hoạt, thanh cuộn mảnh hiện đại, thẻ cài đặt gắn biểu tượng trực quan, thanh tìm kiếm Gõ tắt tức thì, hiển thị tiếng Việt rõ ràng cho quy tắc ứng dụng, công cụ Dán/Sao chép/Đếm ký tự trong tab Chuyển mã, bảng `NSTableView` trực quan trên macOS và mở rộng lên **150+ ca tự kiểm thử Windows (154 ca)** + **130+ ca tự kiểm thử macOS**.
+
+### Chi tiết thay đổi v2.6.0
+
+**A. Danh sách lỗi đã sửa**
+
+| # | Lỗi ở bản v2.5.0 | Cách sửa trong v2.6.0 |
+|---|---|---|
+| 1 | Xoá hết từ có dấu bằng `Backspace` vẫn còn sót phím gốc trong `_rawKeys` → gõ tắt (`vn`) và tự khôi phục từ sau đó bị sai | Tự `ResetWord()` khi từ về rỗng (Windows & macOS) |
+| 2 | Từ tiếng Anh `win`, `wit`, `law`, `raw`, `saw`, `teams`, `beans`, `trains`, `coins`, `pains` không tự khôi phục khi bấm Space | Siết luật âm vị: cấm `ă` ở âm tiết mở, cấm `â` đứng một mình, kiểm tra nguyên âm ghép có âm cuối |
+| 3 | Gõ `arr[0]`, `list[i]` bị biến thành `arrơ0` | Chỉ đổi `[`/`]` thành `ơ`/`ư` ở đầu từ hoặc sau phụ âm đầu hợp lệ (`t[s → tớ`, `n][cs → nước`) |
+| 4 | `nuwocs`, `nguwoif`, `trwongf`, `huwou`, `ruwouj` không ra `nước`, `người`, `trường`, `hươu`, `rượu` | Tự đồng bộ cặp `ươ` khi gõ âm cuối (`TryPromoteUoHornOnContinuation`) |
+| 5 | `giwx`, `giwf`, `giwongf` không nhận `ư` sau `gi` | Hỗ trợ `gi + w` (`giữ`, `giừ`, `giường`; `giww → giw`) |
+| 6 | `buongwo` sinh vần lỗi `ưô` | Xoá móc `ư` khi đổi sang `ô` → `buông` |
+| 7 | Tuỳ chọn `FreeTonePlacement` có trong cấu hình nhưng không có tác dụng | Đã triển khai trong lõi và thêm công tắc trên giao diện |
+| 8 | Nháy đúp icon khay hệ thống bị đảo V/E ngoài ý muốn | Ghi nhớ trạng thái trước cú click đầu (theo `DoubleClickTime`) và khôi phục khi nháy đúp mở cài đặt |
+| 9 | Chạy `--minimized` (khởi động cùng Windows) thì `WM_SHOW_RINKEY` / `--replace` không có tác dụng | Tạo sẵn `HWND` ngầm bằng `EnsureHandle()` |
+| 10 | `Ctrl + Shift` trong game (VD `TslGame.exe`) bật nhầm Tiếng Việt | Chặn tổ hợp chỉ có phím bổ trợ trong ứng dụng thuộc danh sách Loại trừ |
+| 11 | Chuyển mã RTF làm hỏng bảng font Word (`\fonttbl`, `\stylesheet`, `\colortbl`) | Bỏ qua các nhóm đích RTF khi chuyển mã |
+| 12 | CAD: chữ bị nháy hoặc xoá kép khi Clipboard đang bận | Nạp Clipboard trước, rồi gửi gộp `Backspace + Ctrl+V` trong 1 lệnh |
+| 13 | Thanh địa chỉ Chrome/Edge và ô Excel bị lặp chữ do gợi ý tự động | Xoá vùng gợi ý bằng ký tự đệm `U+202F` trong cùng lệnh `SendInput` |
+| 14 | macOS: VIQR thiếu `(` nên `a( → ă` không chạy; nâng cấp có thể mất cấu hình | Thêm `(` vào `isViqrPunct`; bộ giải mã `decodeIfPresent` giữ cấu hình cũ |
+| 15 | Bảng Quy tắc ứng dụng hiện tên enum thô (`ExcludeVietnamese`...) | Hiển thị tiếng Việt (`ActionDisplay`, `CustomEncodingDisplay`) |
+| 16 | `build_portable.bat` từ chối máy chỉ có .NET SDK 9/10 | Chấp nhận .NET SDK 8.x / 9.x / 10.x+ |
+| 17 | Cảnh báo `CA2014` (`stackalloc` trong vòng lặp) ở `EncodingConverter.cs` | Đưa `stackalloc` ra ngoài vòng lặp — build 0 cảnh báo |
+
+**B. Hiệu năng**
+- Bộ chuyển mã tra ngược theo nhóm ký tự đầu (nhanh hơn 50–100 lần), regex biên dịch sẵn, `CultureInfo("vi-VN")` dùng chung.
+- `CadFontEngine` lưu sẵn mảng token (bỏ hơn 360 lần cấp phát mỗi chu kỳ quét 450 ms); `CompatibilityEngine` không gọi `SHQueryUserNotificationState()` cho trình duyệt/Office/Explorer/CAD.
+- `HttpClient` dùng chung, `crash.log` tự xoay vòng ở 512 KB, lưu cấu hình và cập nhật giao diện được đẩy khỏi luồng hook phím.
+
+**C. Kết quả kiểm thử (bản Release .NET 8)**
+- Tự kiểm thử Windows: **154/154 ĐẠT** + bộ kiểm thử mở rộng 9/9 ĐẠT.
+- Benchmark 530.000 lần gõ phím: trung bình **~0,57 µs/phím** (~1,75 triệu phím/giây), ~42 byte cấp phát mỗi phím.
+- `dotnet publish win-x64` Self-Contained Single-File: **0 lỗi, 0 cảnh báo**.
+
+**D. Lưu ý khi nâng cấp**
+- Cấu hình cũ (`%AppData%\RinKey\settings.json` trên Windows, `UserDefaults` trên macOS) được giữ nguyên.
+- Màu icon V xanh `#16A34A` / E đỏ `#DC2626` vẫn khoá cố định như v2.5.0.
 
 ## [2.5.0] — 01/12/2026 (Giai đoạn 12 — Bản nâng cấp toàn diện, GitHub RinPT95 & Khóa nhận diện thương hiệu)
 - **Chuyển đổi kho mã nguồn GitHub chính thức sang `https://github.com/RinPT95/RinKey`**: Cập nhật toàn bộ liên kết, bộ tự kiểm tra cập nhật (Windows & macOS), kịch bản `PUSH_TO_GITHUB_1CLICK.bat` và GitHub Actions CI/CD; tự động chuyển đổi cấu hình cũ trong `settings.json` sang kho mới `RinPT95/RinKey`.

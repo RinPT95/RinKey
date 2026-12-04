@@ -56,6 +56,13 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 
 ---
 
+## Hướng dẫn sử dụng & Lịch sử cập nhật
+
+- 📘 **[Hướng dẫn sử dụng đầy đủ (HUONG_DAN_SU_DUNG.md)](HUONG_DAN_SU_DUNG.md)** — cài đặt, kiểu gõ, phím tắt, gõ tắt, CAD, chuyển mã, xử lý sự cố.
+- 📝 **[Lịch sử cập nhật (CHANGELOG.md)](CHANGELOG.md)** — chi tiết toàn bộ thay đổi của v2.6.0 và các phiên bản trước.
+
+---
+
 ## Hướng dẫn cài đặt trên MacBook (Lần đầu mở app mã nguồn mở)
 
 1. Tải **`RinKey_macOS_Universal_2.6.0.dmg`**, mở tệp và kéo **`RinKey.app`** vào thư mục **`Applications`**.
@@ -66,8 +73,8 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 
 ## Biên dịch & Phát hành từ mã nguồn
 
-- **Windows**: Chạy **`RUN_TEST_1CLICK.bat`** (biên dịch, chạy 125+ ca tự kiểm thử & chạy thử) hoặc **`build_all.bat`** (đóng gói `RinKey_Setup_2.6.0.exe`).
-- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy 115+ ca tự kiểm thử và xuất `RinKey_macOS_Universal_2.6.0.dmg` & `.zip`.
+- **Windows**: Chạy **`RUN_TEST_1CLICK.bat`** (biên dịch, chạy 150+ ca tự kiểm thử & chạy thử) hoặc **`build_all.bat`** (đóng gói `RinKey_Setup_2.6.0.exe`).
+- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy 130+ ca tự kiểm thử và xuất `RinKey_macOS_Universal_2.6.0.dmg` & `.zip`.
 - **Đẩy lên GitHub & tự động build song song Windows + macOS**: Nháy đúp **`PUSH_TO_GITHUB_1CLICK.bat`**.
 
 ---
