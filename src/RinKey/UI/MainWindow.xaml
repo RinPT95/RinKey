@@ -1,0 +1,1197 @@
+<Window x:Class="RinKey.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RinKey - Phần mềm gõ Tiếng Việt trên Windows"
+        Icon="pack://application:,,,/Assets/RinKey.ico"
+        Width="930" Height="685" MinWidth="780" MinHeight="550"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResize"
+        AllowsTransparency="False"
+        Background="{DynamicResource WindowBgBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" CornerRadius="10" GlassFrameThickness="0" ResizeBorderThickness="6"/>
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="RootWindowBorder" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource WindowBgBrush}"
+            UseLayoutRounding="True" SnapsToDevicePixels="True"
+            TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ================= CUSTOM FLUENT TITLE BAR ================= -->
+            <Grid Grid.Row="0" Background="{DynamicResource SidebarBgBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Border Height="2.5" VerticalAlignment="Top" Background="{DynamicResource HeaderStripeBrush}"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="22" Height="22" Margin="0,0,9,0"/>
+                    <TextBlock Text="RinKey" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtTitleSubtitle" Text="  x64 · 2.6.0 · Dec 04 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="4" Padding="6,1.5" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ZERO-LAG" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                    </Border>
+                    <Border x:Name="BadgeAdmin" Visibility="Collapsed" Background="{DynamicResource GreenVBrush}" CornerRadius="4" Padding="6,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ADMIN" FontSize="9.5" FontWeight="Bold" Foreground="White"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <Button x:Name="BtnQuickTheme" Content="🌙" ToolTip="Đổi nhanh giao diện Sáng / Tối" Style="{StaticResource TitleBarButton}" Click="BtnQuickTheme_Click"/>
+                    <Button Content="▣" ToolTip="Mở bảng điều khiển nhanh (Tray Flyout)" Style="{StaticResource TitleBarButton}" Click="BtnOpenTrayPopup_Click"/>
+                    <Button x:Name="BtnSwitchGuiMode" Content="⇄" ToolTip="Chuyển đổi giao diện Hiện đại / Gọn nhẹ" Style="{StaticResource TitleBarButton}" Click="BtnSwitchGuiMode_Click"/>
+                    <Button Content="—" ToolTip="Thu nhỏ xuống thanh tác vụ" Style="{StaticResource TitleBarButton}" Click="BtnMinimize_Click"/>
+                    <Button x:Name="BtnMaximize" Content="▢" ToolTip="Phóng to / Khôi phục" Style="{StaticResource TitleBarButton}" Click="BtnMaximize_Click"/>
+                    <Button Content="✕" ToolTip="Ẩn xuống khay hệ thống" Style="{StaticResource TitleBarCloseButton}" Click="BtnCloseToTray_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ================= TOP QUICK COMMAND BAR ================= -->
+            <Border Grid.Row="1" Background="{DynamicResource TopBarBgBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,1,0,1" Padding="18,11">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock x:Name="LblTopToggle" Text="Chế độ gõ" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,5"/>
+                        <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="9" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnTopV" Content="V · Tiếng Việt" MinWidth="98" Height="30" Padding="11,0" FontWeight="Bold" FontSize="12.5"
+                                        Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopV_Click"/>
+                                <Button x:Name="BtnTopE" Content="E · Tiếng Anh" MinWidth="96" Height="30" Padding="11,0" FontWeight="Bold" FontSize="12.5"
+                                        Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopE_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock x:Name="LblTopEncoding" Text="Bảng mã" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,5"/>
+                        <ComboBox x:Name="CmbEncoding" Height="36" SelectionChanged="CmbEncoding_SelectionChanged"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock x:Name="LblTopMethod" Text="Kiểu gõ" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,5"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="38"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="CmbInputMethod" Grid.Column="0" Height="36" SelectionChanged="CmbInputMethod_SelectionChanged"/>
+                            <Button x:Name="BtnCustomKeyMap" Grid.Column="2" Content="⚙" ToolTip="Tùy chỉnh phím cho kiểu gõ Tự định nghĩa"
+                                    Height="36" Style="{StaticResource PillButton}" Padding="0" Click="BtnCustomKeyMap_Click"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="6">
+                        <TextBlock x:Name="LblTopMechanism" Text="Cơ chế" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,5"/>
+                        <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="9" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnTopHook" Content="Hook" MinWidth="68" Height="30" Padding="12,0" HorizontalContentAlignment="Center" FontWeight="SemiBold" FontSize="12.5"
+                                        Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopHook_Click"/>
+                                <Button x:Name="BtnTopIme" Content="IME" MinWidth="58" Height="30" Padding="12,0" HorizontalContentAlignment="Center" FontWeight="SemiBold" FontSize="12.5"
+                                        Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopIme_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ================= BODY: MODERN FLUENT VIEW ================= -->
+            <Grid x:Name="ModernViewRoot" Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="224"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Grouped Navigation Sidebar -->
+                <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                    <DockPanel Margin="6,10,6,12">
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock x:Name="LblNavGroup1" Text="BỘ GÕ &amp; QUY TẮC" FontSize="10.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="12,4,0,4"/>
+                            <RadioButton x:Name="NavTyping" Content="⌨   Gõ phím" Style="{StaticResource NavRadioButton}" IsChecked="True" Click="NavTab_Click" Tag="0"/>
+                            <RadioButton x:Name="NavHotkeys" Content="⚡   Phím tắt" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="1"/>
+                            <RadioButton x:Name="NavMacros" Content="📝   Gõ tắt" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="2"/>
+                            <RadioButton x:Name="NavApps" Content="🎯   Ứng dụng" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="3"/>
+
+                            <TextBlock x:Name="LblNavGroup2" Text="CHUYÊN DỤNG &amp; HỆ THỐNG" FontSize="10.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="12,12,0,4"/>
+                            <RadioButton x:Name="NavCad" Content="📐   CAD / MicroStation" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="4"/>
+                            <RadioButton x:Name="NavConvert" Content="🔄   Chuyển mã" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="5"/>
+                            <RadioButton x:Name="NavSystem" Content="⚙   Hệ thống" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="6"/>
+                            <RadioButton x:Name="NavAbout" Content="ⓘ   Thông tin" Style="{StaticResource NavRadioButton}" Click="NavTab_Click" Tag="7"/>
+                        </StackPanel>
+
+                        <!-- Live Engine Telemetry Footer Card -->
+                        <Border DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Margin="6,0" Padding="11,10" CornerRadius="10"
+                                Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <Border x:Name="BdSidebarStatePill" Background="{DynamicResource GreenVSubtleBrush}" CornerRadius="6" Padding="8,3" HorizontalAlignment="Left" Margin="0,0,0,6">
+                                    <TextBlock x:Name="TxtActiveStatusBadge" Text="● Tiếng Việt (V) · Hook" FontSize="11" FontWeight="Bold"
+                                               Foreground="{DynamicResource GreenVBrush}"/>
+                                </Border>
+                                <TextBlock x:Name="TxtActiveAppStatus" Text="Ứng dụng: RinKey.exe" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtEngineHealthHint" Text="⚡ Hook luồng riêng · RawInput 0ms" FontSize="10.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                </Border>
+
+                <!-- Right Content Scroll Area -->
+                <ScrollViewer x:Name="MainContentScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="26,20">
+                    <Grid MaxWidth="820" HorizontalAlignment="Stretch">
+
+                        <!-- ==================== TAB 0: GÕ PHÍM ==================== -->
+                        <StackPanel x:Name="PanelTyping" Visibility="Visible">
+                            <TextBlock x:Name="HdrTyping" Text="Gõ phím" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubTyping" Text="Chuẩn ngữ âm Tiếng Việt, bỏ dấu tự do cuối từ và bảo vệ từ tiếng Anh thông minh"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <!-- Custom KeyMap quick panel (when "⚙" button is clicked) -->
+                            <Border x:Name="PanelCustomKeyMap" Visibility="Collapsed" Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource AccentBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="⚙ Tùy chỉnh phím cho kiểu gõ Tự định nghĩa" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Nhập 1 ký tự phím tắt cho từng dấu và mũ chữ cái bên dưới rồi bấm Lưu:" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                                    <UniformGrid Columns="4" Margin="0,0,0,10">
+                                        <StackPanel Margin="4"><TextBlock Text="Dấu Sắc (á):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkAcute" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Dấu Huyền (à):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkGrave" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Dấu Hỏi (ả):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkHook" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Dấu Ngã (ã):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkTilde" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Dấu Nặng (ạ):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkDot" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Xóa dấu:" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkRemove" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Móc / Trăng (ư/ơ/ă):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkHorn" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Gạch ngang (đ):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkStrokeD" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Mũ Â:" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkCircA" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Mũ Ê:" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkCircE" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                        <StackPanel Margin="4"><TextBlock Text="Mũ Ô:" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/><TextBox x:Name="TxtCkCircO" MaxLength="1" HorizontalContentAlignment="Center"/></StackPanel>
+                                    </UniformGrid>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Đóng" Style="{StaticResource PillButton}" Margin="0,0,8,0" Click="BtnCustomKeyMap_Click"/>
+                                        <Button Content="✓ Lưu &amp; Kích hoạt kiểu gõ này" Style="{StaticResource AccentButton}" Click="BtnSaveCustomKeys_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="SecTypingCore" Text="CHUẨN NGỮ ÂM &amp; CHÍNH TẢ" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkSpellCheck" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="📖" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Kiểm tra chính tả tiếng Việt thông minh" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Phân tích cấu trúc âm đầu – vần – âm cuối để tránh bỏ dấu nhầm khi gõ tiếng Anh hoặc mã lệnh (code)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkRestoreWrong" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="↩" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Tự động phục hồi từ sai chính tả (Space, Tab, Enter)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Tự hoàn nguyên về chuỗi phím gốc cho các từ tiếng Anh (như win, wit, law, raw, teams, coins...)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkFreeTone" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="✨" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Cho phép đặt dấu tự do ở cuối từ" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Gõ hết chữ cái rồi mới bấm dấu (suawr → sửa, duongfwd → đường, nuwocs → nước, nguyenxe → nguyễn)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkModernTone" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🔤" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Đặt dấu kiểu mới: oà, oè, uý (thay vì òa, òe, úy)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Áp dụng quy tắc bỏ dấu chuẩn hiện đại của Bộ Giáo dục" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <TextBlock x:Name="SecTypingSmart" Text="TIỆN ÍCH GÕ THÔNG MINH" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource CadAccentBrush}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkRetroactiveAccent" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}" Background="{DynamicResource CadBannerBgBrush}">
+                                        <TextBlock Text="🎯" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Bỏ dấu tự do cho từ đã gõ trước đó" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <Border Background="{DynamicResource CadBannerBgBrush}" CornerRadius="4" Padding="6,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="NỔI BẬT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock TextWrapping="Wrap" Text="Đưa con trỏ chuột, phím mũi tên hoặc nhấn Backspace lùi về sau từ cũ để thêm, đổi hoặc xóa dấu ngay lập tức" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkAutoCap" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="⇧" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Tự động viết hoa chữ cái đầu câu" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Tự viết hoa chữ cái đầu sau dấu chấm câu (. ! ? Enter); tự hủy thông minh khi di chuyển con trỏ" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Live Quick Typing Sandbox (Always visible & accessible!) -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Content="Xoá trắng" Style="{StaticResource PillButton}" FontSize="11.5" Padding="10,3" Click="BtnClearQuickTest_Click"/>
+                                        <TextBlock Text="✍  Khung thử gõ nhanh &amp; Bỏ dấu tự do" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Thử gõ: suawr → sửa · nuwocs → nước · giwx → giữ · arr[0] → arr[0] · hoặc click chuột sau chữ 'di' / 'hoc' bên dưới rồi bấm d / j:"
+                                               FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                    <TextBox x:Name="TxtQuickTypingTest" Height="58" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             Text="Hom nay toi di hoc va sua ban ve"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Advanced App Compatibility Fixes -->
+                            <Expander Style="{StaticResource FluentExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="🛡  Tối ưu tương thích trình duyệt, Excel &amp; ứng dụng nâng cao (Khuyên bật)" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Chống dính chữ gợi ý trên Chrome / Edge / Firefox, Excel, Google Sheets, VS Code, Zalo, CorelDraw..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkFixBrowsers" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Sửa lỗi gợi ý thanh địa chỉ Chrome / Edge / Brave / Firefox / Arc" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Xử lý nguyên tử vùng bôi đen Autocomplete trên thanh URL không bị lặp nguyên âm" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkFixExcelSheets" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Sửa lỗi Excel, Excel Online &amp; Google Sheets (Tiếng Việt)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Khắc phục lỗi gợi ý tự điền trong ô tính Excel và Google Trang tính" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkFixVsCode" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Tối ưu VS Code, Cursor, Zalo, Discord &amp; ứng dụng Electron" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Gửi chuỗi Unicode nguyên tử tốc độ cao không xung đột Intellisense" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkOtherLayouts" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Hỗ trợ gõ Tiếng Việt trên layout bàn phím ngoại ngữ &amp; OSK" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Tương thích ổn định với bàn phím Nhật/Hàn/Pháp và bàn phím ảo Windows" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <CheckBox x:Name="ChkClipboardFallback" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Dùng Clipboard tuần tự cho phần mềm đồ họa cũ (CorelDraw, MathType, CHM)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Bật khi cần gõ bảng mã cũ trên phần mềm không nhận sự kiện phím Unicode trực tiếp" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 1: PHÍM TẮT ==================== -->
+                        <StackPanel x:Name="PanelHotkeys" Visibility="Collapsed">
+                            <TextBlock x:Name="HdrHotkeys" Text="Phím tắt" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubHotkeys" Text="Tổ hợp phím chuyển nhanh chế độ V/E, phục hồi từ gốc và bộ phím chức năng F1–F12"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <TextBlock Text="PHÍM TẮT CHÍNH" Style="{StaticResource SectionCategoryText}"/>
+
+                            <!-- Card 1: Phím chuyển E/V -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                            <TextBlock Text="⇄" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Phím chuyển nhanh V ↔ E" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Chuyển đổi tức thì giữa Tiếng Việt (V) và Tiếng Anh (E) — tự khóa trong Game đã loại trừ" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="49,0,0,0">
+                                        <CheckBox x:Name="ChkEvCtrl" Content="Ctrl" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkEvShift" Content="Shift" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkEvAlt" Content="Alt" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkEvWin" Content="Win" Margin="0,0,14,0" Click="HotkeyCheckbox_Changed"/>
+                                        <TextBlock Text="+" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                        <Button x:Name="BtnCaptureEvKey" Content="Không" Style="{StaticResource HotkeyCaptureButton}" Click="BtnCaptureKey_Click" Tag="EV"
+                                                ToolTip="Bấm để gán phím bổ sung (nhấn Esc hoặc Backspace để chọn Không)"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 2: Phím phục hồi từ -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                            <TextBlock Text="⌫" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Phím phục hồi từ đang gõ" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Hoàn trả ngay từ Tiếng Việt đang gõ về nguyên gốc các phím vừa bấm" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="49,0,0,0">
+                                        <CheckBox x:Name="ChkResCtrl" Content="Ctrl" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkResShift" Content="Shift" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkResAlt" Content="Alt" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkResWin" Content="Win" Margin="0,0,14,0" Click="HotkeyCheckbox_Changed"/>
+                                        <TextBlock Text="+" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                        <Button x:Name="BtnCaptureRestoreKey" Content="SPACE" Style="{StaticResource HotkeyCaptureButton}" Click="BtnCaptureKey_Click" Tag="RESTORE"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 3: Phím chuyển cơ chế (Hook / IME) -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                            <TextBlock Text="⚡" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Phím chuyển đổi cơ chế Hook ↔ IME" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Chuyển nhanh giữa cơ chế gửi phím trực tiếp (Hook) và cửa sổ gạch chân (IME)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="49,0,0,0">
+                                        <CheckBox x:Name="ChkMechCtrl" Content="Ctrl" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkMechShift" Content="Shift" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkMechAlt" Content="Alt" Margin="0,0,18,0" Click="HotkeyCheckbox_Changed"/>
+                                        <CheckBox x:Name="ChkMechWin" Content="Win" Margin="0,0,14,0" Click="HotkeyCheckbox_Changed"/>
+                                        <TextBlock Text="+" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                        <Button x:Name="BtnCaptureMechKey" Content="Không" Style="{StaticResource HotkeyCaptureButton}" Click="BtnCaptureKey_Click" Tag="MECH"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Section: Phím chức năng F1-F12 -->
+                            <TextBlock Text="TỔ HỢP PHÍM CHỨC NĂNG NHANH (F1 – F12)" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                                        <TextBlock Text="Phím bổ trợ chung:" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                                        <CheckBox x:Name="ChkFnCtrl" Content="Ctrl" Margin="0,0,18,0" Click="FnHotkey_Changed"/>
+                                        <CheckBox x:Name="ChkFnShift" Content="Shift" Margin="0,0,18,0" Click="FnHotkey_Changed"/>
+                                        <CheckBox x:Name="ChkFnAlt" Content="Alt" Margin="0,0,18,0" Click="FnHotkey_Changed"/>
+                                        <CheckBox x:Name="ChkFnWin" Content="Win" Click="FnHotkey_Changed"/>
+                                    </StackPanel>
+
+                                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,12"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="18"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="35"/>
+                                            <RowDefinition Height="35"/>
+                                            <RowDefinition Height="35"/>
+                                            <RowDefinition Height="40"/>
+                                            <RowDefinition Height="35"/>
+                                            <RowDefinition Height="35"/>
+                                        </Grid.RowDefinitions>
+
+                                        <CheckBox Grid.Row="0" Grid.Column="0" x:Name="ChkFnF1" Content="F1 — Bật Tiếng Việt (V)" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="1" Grid.Column="0" x:Name="ChkFnF2" Content="F2 — Chuyển Tiếng Anh (E)" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="2" Grid.Column="0" x:Name="ChkFnF3" Content="F3 — Bảng mã chuẩn Unicode" Click="FnHotkey_Changed"/>
+                                        <StackPanel Grid.Row="3" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <CheckBox x:Name="ChkFnF4" Content="F4 —" Margin="0,0,8,0" Click="FnHotkey_Changed"/>
+                                            <ComboBox x:Name="CmbFnF4Encoding" Width="175" Height="32" SelectionChanged="CmbFnF4Encoding_Changed"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Row="4" Grid.Column="0" x:Name="ChkFnF5" Content="F5 — Mở Cài đặt Hệ thống" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="5" Grid.Column="0" x:Name="ChkFnF6" Content="F6 — Mở Công cụ chuyển mã" Click="FnHotkey_Changed"/>
+
+                                        <CheckBox Grid.Row="0" Grid.Column="2" x:Name="ChkFnF7" Content="F7 — Chuyển mã nhanh Clipboard" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="1" Grid.Column="2" x:Name="ChkFnF8" Content="F8 — Mở Bảng gõ tắt" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="2" Grid.Column="2" x:Name="ChkFnF9" Content="F9 — Bật / Tắt Gõ tắt" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="3" Grid.Column="2" x:Name="ChkFnF11" Content="F11 — Bật / Tắt quy tắc ứng dụng" Click="FnHotkey_Changed"/>
+                                        <CheckBox Grid.Row="4" Grid.Column="2" x:Name="ChkFnF12" Content="F12 / Space — Reset mới bộ gõ" Click="FnHotkey_Changed"/>
+                                    </Grid>
+
+                                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,12,0,0">
+                                        <TextBlock x:Name="TxtFnResetHint" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="18"
+                                                   Text="Mẹo: Khi cắm bàn phím rời, đổi layout ngôn ngữ hoặc cần làm mới bộ lọc phím, nhấn Ctrl + Shift + Alt + F12 (hoặc Space). Tổ hợp cố định Ctrl + Shift + Alt + Win + F1 (Bật V) / F2 (Tắt E) luôn hoạt động song song."/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 2: GÕ TẮT ==================== -->
+                        <StackPanel x:Name="PanelMacros" Visibility="Collapsed">
+                            <TextBlock x:Name="HdrMacros" Text="Gõ tắt" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubMacros" Text="Tăng tốc soạn thảo văn bản hành chính, địa danh &amp; thuật ngữ lặp lại (tra cứu O(1) không độ trễ)"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkMacroEnabled" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="📝" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Cho phép gõ tắt (tự khớp chữ HOA / thường thông minh)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Ví dụ: gõ 'vn' → 'Việt Nam', 'VN' → 'VIỆT NAM', hỗ trợ cả văn bản nhiều dòng" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkMacroWhenOff" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🌐" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Vẫn cho phép gõ tắt khi đang ở chế độ Tiếng Anh (E)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Mở rộng từ viết tắt ngay cả khi đã tắt gõ dấu Tiếng Việt" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" Margin="4,0,0,12">
+                                <CheckBox x:Name="ChkMacroTab" Content="Mở rộng gõ tắt bằng phím Tab" Margin="0,0,24,0" Click="SettingToggle_Changed"/>
+                                <CheckBox x:Name="ChkMacroEnter" Content="Mở rộng gõ tắt bằng phím Enter" Click="SettingToggle_Changed"/>
+                            </StackPanel>
+
+                            <!-- Multi-line Macro Editor Card -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="108"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Từ viết tắt" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                        <TextBox x:Name="TxtMacroTrigger" Height="36" VerticalContentAlignment="Center" ToolTip="Ví dụ: vn, dn, bqlda"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Nội dung thay thế (nhấn Enter để xuống dòng)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                        <TextBox x:Name="TxtMacroReplacement" Height="76" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                                        <Button Content="+ Thêm / Lưu" Style="{StaticResource AccentButton}" Height="35" Margin="0,0,0,6" Click="BtnAddMacro_Click"/>
+                                        <Button Content="Xoá mục chọn" Style="{StaticResource DangerOutlineButton}" Height="35" Click="BtnDeleteMacro_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Toolbar: Search + Import/Export -->
+                            <DockPanel Margin="0,2,0,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="📂 Nạp từ file..." Style="{StaticResource PillButton}" Margin="0,0,6,0" Click="BtnImportMacro_Click"/>
+                                    <Button Content="💾 Xuất ra file..." Style="{StaticResource PillButton}" Click="BtnExportMacro_Click"/>
+                                </StackPanel>
+                                <Grid Width="260" HorizontalAlignment="Left">
+                                    <TextBox x:Name="TxtMacroSearch" Height="34" VerticalContentAlignment="Center" Padding="10,0"
+                                             ToolTip="Nhập từ khóa để lọc nhanh bảng gõ tắt" TextChanged="TxtMacroSearch_TextChanged"/>
+                                    <TextBlock x:Name="HintMacroSearch" Text="🔍 Tìm nhanh từ gõ tắt..." IsHitTestVisible="False"
+                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="12.5" VerticalAlignment="Center" Margin="11,0,0,0"/>
+                                </Grid>
+                            </DockPanel>
+
+                            <!-- Virtualized Macro DataGrid with Enable Toggle -->
+                            <Border Style="{StaticResource SettingCard}" Padding="0">
+                                <StackPanel>
+                                    <DockPanel Margin="14,10">
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource AccentSubtleBrush}" CornerRadius="5" Padding="8,2">
+                                            <TextBlock x:Name="TxtMacroCount" Text="0 mục" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                        </Border>
+                                        <TextBlock Text="Danh sách bảng gõ tắt hiện có (nhấn vào dòng để sửa nhanh)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <DataGrid x:Name="GridMacros" Height="195" AutoGenerateColumns="False" CanUserAddRows="False"
+                                              HeadersVisibility="Column" BorderThickness="0,1,0,0" SelectionChanged="GridMacros_SelectionChanged">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Bật" Width="54">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  HorizontalAlignment="Center" Click="RowItemEnabled_Click"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="Từ viết tắt" Binding="{Binding Trigger}" Width="145" FontWeight="SemiBold"/>
+                                            <DataGridTextColumn Header="Nội dung mở rộng" Binding="{Binding Replacement}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 3: ỨNG DỤNG ==================== -->
+                        <StackPanel x:Name="PanelApps" Visibility="Collapsed">
+                            <TextBlock x:Name="HdrApps" Text="Ứng dụng" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubApps" Text="Tự nhớ trạng thái V/E riêng cho từng phần mềm, chế độ Game và quy tắc loại trừ thông minh"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkAutoRememberApp" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🧠" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Tự động nhớ trạng thái V / E theo từng ứng dụng" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Chuyển sang Zalo/Word tự bật Tiếng Việt (V), chuyển sang Terminal/IDE tự về Tiếng Anh (E) đúng như lần cuối bạn chọn" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkGameMode" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🎮" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Chế độ Game (DirectX / Vulkan ScanCode)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Tự nhận diện Game toàn màn hình &amp; gửi phím ScanCode mượt mà không ảnh hưởng chuột 1000Hz–8000Hz" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkImeMetro" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🪟" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Tự dùng chế độ IME cho ứng dụng UWP / Metro" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Áp dụng cửa sổ gạch chân IME cho Mail, OneNote UWP, Messenger Store..." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkImeBrowser" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🌐" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Tự dùng chế độ IME cho trình duyệt web" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Áp dụng chế độ IME cho Chrome, Edge, Firefox, Brave, Cốc Cốc, Arc..." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkSpecialAppRules" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🎯" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Kích hoạt danh sách quy tắc đặc biệt theo ứng dụng" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Áp dụng bảng quy tắc riêng bên dưới (bật/tắt nhanh bằng phím chức năng F11)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <TextBlock Text="QUY TẮC RIÊNG THEO ỨNG DỤNG (.EXE)" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="185"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TxtAppExe" Grid.Column="0" Height="35" VerticalContentAlignment="Center" ToolTip="Nhập tên tiến trình, ví dụ: TslGame.exe, Photoshop.exe, devenv.exe"/>
+                                        <Button Grid.Column="2" Content="🎯 Chọn cửa sổ" Style="{StaticResource PillButton}" Height="35" Click="BtnPickAppWindow_Click"/>
+                                        <ComboBox x:Name="CmbAppAction" Grid.Column="4" Height="35">
+                                            <ComboBoxItem Content="🚫 Loại trừ (Tắt TV)" Tag="ExcludeVietnamese" IsSelected="True"/>
+                                            <ComboBoxItem Content="✅ Luôn bật Tiếng Việt" Tag="ForceVietnamese"/>
+                                            <ComboBoxItem Content="🔤 Luôn dùng Tiếng Anh" Tag="ForceEnglish"/>
+                                            <ComboBoxItem Content="🔣 Dùng bảng mã hiện tại" Tag="UseCustomEncoding"/>
+                                            <ComboBoxItem Content="⌨ Dùng chế độ IME" Tag="UseImeMode"/>
+                                            <ComboBoxItem Content="⚡ Dùng chế độ Hook" Tag="UseHookMode"/>
+                                        </ComboBox>
+                                        <Button Grid.Column="6" Content="+ Thêm" Style="{StaticResource AccentButton}" Height="35" Click="BtnAddAppRule_Click"/>
+                                    </Grid>
+
+                                    <DataGrid x:Name="GridAppRules" Height="180" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Bật" Width="52">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  HorizontalAlignment="Center" Click="RowItemEnabled_Click"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="Tiến trình (.exe)" Binding="{Binding ProcessName}" Width="175" FontWeight="SemiBold"/>
+                                            <DataGridTextColumn Header="Quy tắc áp dụng" Binding="{Binding ActionDisplay}" Width="195"/>
+                                            <DataGridTextColumn Header="Bảng mã riêng" Binding="{Binding CustomEncodingDisplay}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                        <Button Content="Xoá quy tắc đang chọn" Style="{StaticResource DangerOutlineButton}" Click="BtnDeleteAppRule_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 4: CAD / MICROSTATION ==================== -->
+                        <StackPanel x:Name="PanelCad" Visibility="Collapsed">
+                            <DockPanel Margin="0,0,0,12">
+                                <Border DockPanel.Dock="Right" Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}"
+                                        BorderThickness="1" CornerRadius="7" Padding="11,5" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCadHeaderBadge" Text="Font-Aware Auto" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock x:Name="HdrCad" Text="CAD / MicroStation" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Tự động nhận diện Font bản vẽ (.Vn*, VNI-*, RSC 101–125, SHX, Unicode) cho AutoCAD &amp; MicroStation V7/SE/V8/V8i/CE"
+                                               FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- Live Telemetry Banner -->
+                            <Border Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,11">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="🩺 Chẩn đoán CAD" Style="{StaticResource PillButton}" FontSize="12" Padding="10,4" Click="BtnRunCadDiagnostics_Click"/>
+                                    <TextBlock x:Name="TxtCadLiveStatus" Text="Trạng thái: Đang chờ tiến trình AutoCAD / MicroStation..."
+                                               FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Quick 1-Click Preset Bar -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="⚡ Chuyển nhanh cấu hình CAD / Địa chính (1 chạm)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,9"/>
+                                    <WrapPanel>
+                                        <Button x:Name="BtnCadPresetAuto" Content="✨ Tự động theo Font" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="FontAwareAuto"/>
+                                        <Button x:Name="BtnCadPresetMsV7" Content="📐 MicroStation V7 / SE (TCVN3)" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="MicroStationV7Tcvn3"/>
+                                        <Button x:Name="BtnCadPresetMsV8" Content="📐 MicroStation V8 (Bản vẽ V8)" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="MicroStationV8Tcvn3"/>
+                                        <Button x:Name="BtnCadPresetMsV8i" Content="📐 MicroStation V8i / CE" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="MicroStationV8iAuto"/>
+                                        <Button x:Name="BtnCadPresetAcadTcvn" Content="📏 AutoCAD TCVN3 (.Vn / SHX)" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="AutoCadTcvn3"/>
+                                        <Button x:Name="BtnCadPresetAcadVni" Content="📏 AutoCAD VNI" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="AutoCadVni"/>
+                                        <Button x:Name="BtnCadPresetAcadUni" Content="📏 AutoCAD Unicode" Style="{StaticResource PillButton}" Margin="0,0,7,7" Padding="12,6" Click="BtnCadPreset_Click" Tag="AutoCadUnicode"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 1: Font-Aware IME Core -->
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource CadAccentBrush}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkCadEnabled" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="CadSetting_Changed"/>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}" Background="{DynamicResource CadBannerBgBrush}">
+                                            <TextBlock Text="📐" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Bật bộ nhận diện Font CAD / MicroStation tự động (Font-Aware IME)" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Chỉ kích hoạt quét ngầm khi cửa sổ CAD đang mở — tiêu thụ 0.00% CPU khi làm việc bình thường" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <CheckBox x:Name="ChkCadAutoFont" Content="Tự động đổi Bảng mã (TCVN3 / VNI / Unicode) theo Font chữ trong Text Editor / Ribbon đang gõ" Margin="0,0,0,9" Click="CadSetting_Changed"/>
+                                    <CheckBox x:Name="ChkCadDisableClipTcvn3" Content="Tắt Clipboard khi dùng font TCVN3 (gửi phím nguyên tử trực tiếp 0ms không nháy chữ)" Margin="0,0,0,12" Click="CadSetting_Changed"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Bảng mã dự phòng khi không đọc được font:" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="CmbCadFallbackEncoding" Grid.Column="2" Height="34" SelectionChanged="CmbCadFallbackEncoding_Changed">
+                                            <ComboBoxItem Content="TCVN3 (ABC — Bản vẽ V7 / SE / V8 / Địa chính)" Tag="Tcvn3Abc"/>
+                                            <ComboBoxItem Content="Unicode (Bản vẽ V8i / CE / AutoCAD đời mới)" Tag="Unicode"/>
+                                            <ComboBoxItem Content="VNI Windows (Font VNI-...)" Tag="VniWindows"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 2: Advanced CAD Clipboard & Process List -->
+                            <Expander Style="{StaticResource FluentExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="⚙  Cấu hình nâng cao Clipboard Engine &amp; Danh sách tiến trình CAD" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Tùy chỉnh độ trễ dán (ms), nhận diện lai Win32 + UIA Ribbon và danh sách phần mềm Địa chính" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkCadSmartEngine" Content="Bật quét Font lai Win32 + UI Automation cho MicroStation V7/SE, V8, V8i, CE &amp; AutoCAD" Margin="0,0,0,9" Click="CadSetting_Changed"/>
+                                    <CheckBox x:Name="ChkCadAlwaysClipboard" Content="Luôn dùng Clipboard tuần tự cho mọi ứng dụng (chế độ tương thích cổ điển)" Margin="0,0,0,12" Click="CadSetting_Changed"/>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="18"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Độ trễ dán (ms):" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                        <Grid Grid.Column="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="28"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Content="−" Style="{StaticResource PillButton}" Padding="0" Height="32" Click="BtnCadDelayMinus_Click"/>
+                                            <TextBox x:Name="TxtCadPasteDelay" Grid.Column="1" Height="32" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="2,0" LostFocus="TxtCadConfig_LostFocus"/>
+                                            <Button Grid.Column="2" Content="+" Style="{StaticResource PillButton}" Padding="0" Height="32" Click="BtnCadDelayPlus_Click"/>
+                                        </Grid>
+
+                                        <TextBlock Grid.Column="4" Text="Tiến trình CAD:" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="TxtCadProcesses" Grid.Column="6" Height="32" VerticalContentAlignment="Center" LostFocus="TxtCadConfig_LostFocus"/>
+                                    </Grid>
+
+                                    <TextBlock TextWrapping="Wrap" Text="• Hỗ trợ sẵn: ustation, microstation, bentley, acad, autocad, cadas, gcadas, famis, vlis, kland, mapedit, vietas, bricscad, zwcad, gstarcad, civil3d, revit, qgis..."
+                                               FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- Card 3: Diagnostics Button -->
+                            <Button x:Name="BtnRunCadDiagnostics" Style="{StaticResource PillButton}" Height="42" Margin="0,0,0,10"
+                                    Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}"
+                                    Foreground="{DynamicResource CadAccentBrush}" FontWeight="Bold" FontSize="13"
+                                    HorizontalContentAlignment="Center"
+                                    Content="🩺  Chạy Tự Chẩn Đoán Hệ Thống CAD &amp; Kiểm Thử Tự Động Toàn Diện"
+                                    Click="BtnRunCadDiagnostics_Click"/>
+
+                            <!-- Card 4: CAD Test Box -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="✍  Khung thử nghiệm gõ bản vẽ ngay tại đây" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,5"/>
+                                    <TextBlock Text="Thử gõ: suawr (sửa), nuwocs (nước), duongfwd (đường), nguyenxe (nguyễn), hoacjw (hoặc), khuayas (khuấy)..."
+                                               FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                    <TextBox x:Name="TxtVietnameseTestBox" Height="72" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             Text="Bản vẽ quy hoạch sử dụng đất — đường giao thông nông thôn, kênh mương thủy lợi TP. Đồng Nai"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 5: CHUYỂN MÃ ==================== -->
+                        <StackPanel x:Name="PanelConvert" Visibility="Collapsed">
+                            <TextBlock x:Name="HdrConvert" Text="Chuyển mã &amp; Công cụ văn bản" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubConvert" Text="Chuyển đổi siêu tốc giữa 18 bảng mã Tiếng Việt (bảo toàn định dạng bảng/font RTF trong Microsoft Word)"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="48"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Bảng mã nguồn (Source)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                            <ComboBox x:Name="CmbConvertSource" Height="36"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="⇄" ToolTip="Đảo chiều bảng mã nguồn và đích" Style="{StaticResource PillButton}"
+                                                VerticalAlignment="Bottom" Height="36" Margin="6,0" FontWeight="Bold" Click="BtnSwapEncodings_Click"/>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Bảng mã đích (Target)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                            <ComboBox x:Name="CmbConvertTarget" Height="36"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox x:Name="ChkPreserveWordRtf" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                        <TextBlock Text="Bảo toàn định dạng in đậm, nghiêng, bảng biểu RTF khi chuyển mã Clipboard từ Word"
+                                                   FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                    </DockPanel>
+
+                                    <WrapPanel>
+                                        <Button Content="📋 Chuyển mã Clipboard ngay" Style="{StaticResource AccentButton}" Margin="0,0,8,6" Padding="14,7" Click="BtnConvertClipboardNow_Click"/>
+                                        <Button Content="CHỮ HOA" Style="{StaticResource PillButton}" Margin="0,0,6,6" Click="BtnCaseUpper_Click"/>
+                                        <Button Content="chữ thường" Style="{StaticResource PillButton}" Margin="0,0,6,6" Click="BtnCaseLower_Click"/>
+                                        <Button Content="Hoa đầu câu" Style="{StaticResource PillButton}" Margin="0,0,6,6" Click="BtnCaseSentence_Click"/>
+                                        <Button Content="Hoa Đầu Mỗi Từ" Style="{StaticResource PillButton}" Margin="0,0,6,6" Click="BtnCaseTitle_Click"/>
+                                        <Button Content="Bỏ dấu Tiếng Việt" Style="{StaticResource PillButton}" Margin="0,0,0,6" Click="BtnRemoveAccents_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Direct Text Sandbox Card -->
+                            <Border Style="{StaticResource SettingCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,7">
+                                        <TextBlock x:Name="TxtConvertCharCount" DockPanel.Dock="Right" Text="0 ký tự" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="📝  Khung chuyển mã &amp; xử lý văn bản trực tiếp" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DockPanel>
+                                    <TextBox x:Name="TxtConvertSandbox" Height="145" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             TextChanged="TxtConvertSandbox_TextChanged"/>
+                                    <DockPanel Margin="0,10,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="📥 Dán từ Clipboard" Style="{StaticResource PillButton}" Margin="0,0,6,0" Click="BtnPasteToSandbox_Click"/>
+                                            <Button Content="📤 Sao chép kết quả" Style="{StaticResource PillButton}" Margin="0,0,6,0" Click="BtnCopyFromSandbox_Click"/>
+                                            <Button Content="Xoá trắng" Style="{StaticResource PillButton}" Click="BtnClearSandbox_Click"/>
+                                        </StackPanel>
+                                        <Button Content="⚡ Chuyển mã khung văn bản" Style="{StaticResource AccentButton}" HorizontalAlignment="Right" Padding="16,7" Click="BtnConvertSandbox_Click"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 6: HỆ THỐNG ==================== -->
+                        <StackPanel x:Name="PanelSystem" Visibility="Collapsed">
+                            <TextBlock x:Name="HdrSystem" Text="Hệ thống" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="SubSystem" Text="Quản lý tự khởi động cùng Windows, quyền Administrator, chế độ Sáng/Tối và tự động cập nhật"
+                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,14"/>
+
+                            <TextBlock Text="KHỞI ĐỘNG &amp; QUYỀN HỆ THỐNG" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource AccentBrush}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkStartWithWindows" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="ChkStartWithWindows_Click"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🚀" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Margin="0,0,14,0">
+                                        <TextBlock Text="Khởi động âm thầm cùng hệ thống (Windows)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Tự chạy ngầm dưới khay hệ thống khi bật máy, tự phục hồi khóa StartupApproved &amp; hỗ trợ Laptop dùng pin" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TxtStartupStatus" Text="Trạng thái: Đang kiểm tra..." FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center"/>
+                                            <Button Content="🔧 Tự kiểm tra &amp; sửa" Style="{StaticResource PillButton}" FontSize="11.5" Padding="9,3" Margin="10,0,0,0" Click="BtnRepairStartup_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkRunAsAdmin" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="ChkRunAsAdmin_Click"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🛡" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Chạy với quyền Administrator" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock TextWrapping="Wrap" Text="Bắt buộc bật khi cần gõ Tiếng Việt trong AutoCAD, MicroStation hoặc Game đang chạy quyền Admin" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkShowOnStartup" DockPanel.Dock="Right" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🗔" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Hiện bảng điều khiển khi mở ứng dụng thủ công" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Luôn tự ẩn âm thầm khi khởi động tự động cùng Windows (--minimized)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <TextBlock Text="GIAO DIỆN, ÂM THANH &amp; CẬP NHẬT" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="BtnThemeSystem" Content="Hệ thống" Height="28" Padding="11,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnThemeSystem_Click"/>
+                                            <Button x:Name="BtnThemeLight" Content="☀ Sáng" Height="28" Padding="11,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnThemeLight_Click"/>
+                                            <Button x:Name="BtnThemeDark" Content="🌙 Tối" Height="28" Padding="11,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnThemeDark_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🎨" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Chế độ giao diện Sáng / Tối" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Đồng bộ tự động theo Windows App Mode (AppsUseLightTheme)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="BtnLangVi" Content="Tiếng Việt" Height="28" Padding="12,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnLangVi_Click"/>
+                                            <Button x:Name="BtnLangEn" Content="English" Height="28" Padding="12,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnLangEn_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🌐" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Ngôn ngữ hiển thị" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Ngôn ngữ của thanh điều hướng và giao diện điều khiển" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="🔊 Nghe thử" Style="{StaticResource PillButton}" FontSize="11.5" Padding="9,4" Margin="0,0,10,0" Click="BtnPreviewSound_Click"/>
+                                        <CheckBox x:Name="ChkPlaySound" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="🔔" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Âm thanh phản hồi khi chuyển V / E" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Phát 2 âm sắc cao/trầm riêng biệt để nhận biết tức thì mà không cần nhìn khay hệ thống" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingCard}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="🧪 Tự kiểm thử" Style="{StaticResource PillButton}" Margin="0,0,8,0" Click="BtnRunSelfTestOnly_Click"/>
+                                        <Button x:Name="BtnCheckUpdate" Content="Kiểm tra cập nhật" Style="{StaticResource AccentButton}" Click="BtnCheckUpdate_Click"/>
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
+                                        <TextBlock Text="☁" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Cập nhật trực tuyến từ GitHub Releases (TLS 1.3)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.6.0 · Dec 04 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== TAB 7: THÔNG TIN BẢN QUYỀN, DONATE & LỊCH SỬ ==================== -->
+                        <StackPanel x:Name="PanelAbout" Visibility="Collapsed">
+                            <Border Style="{StaticResource SettingCard}" Padding="18,16" Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="64" Height="64" Margin="0,0,18,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="RinKey" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <Border Background="{DynamicResource GreenVBrush}" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.6.0 · Open Source" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="6" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Windows &amp; macOS Universal" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.6.0 · Dec 04 2026 · Bộ gõ Tiếng Việt Zero-Lag mã nguồn mở" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 1: Bản quyền & Liên kết -->
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource AccentBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="📜  Thông tin bản quyền &amp; Tác giả" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Copyright © Tiến Phạm - Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai"
+                                               TextWrapping="Wrap" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Phát hành mã nguồn mở theo giấy phép MIT License — kiến trúc .NET 8 Self-Contained Single-File trên Windows và Swift Universal Binary (Intel + Apple Silicon) trên macOS."
+                                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Margin="0,0,0,5">
+                                        <Run Text="Facebook tác giả:  " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <Hyperlink NavigateUri="https://www.facebook.com/rinnpham.81/" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBrush}">https://www.facebook.com/rinnpham.81/</Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock TextWrapping="Wrap" FontSize="12.5">
+                                        <Run Text="Kho mã nguồn GitHub:  " Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <Hyperlink NavigateUri="https://github.com/RinPT95/RinKey" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource CadAccentBrush}">https://github.com/RinPT95/RinKey</Hyperlink>
+                                        <Run Text="  (GitHub Actions CI/CD Auto-Release)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 2: Donate Cafe -->
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource WarningBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                        <TextBlock Text="☕  Donate ủng hộ Cafe" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,4"/>
+                                        <TextBlock Text="Cảm ơn bạn đã tin dùng RinKey! Nếu phần mềm giúp công việc hàng ngày của bạn thuận tiện hơn, mời tác giả một ly cà phê để tiếp thêm động lực phát triển:"
+                                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,9"/>
+                                        <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="9" Padding="14,9">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                                    <TextBlock Text="Ngân hàng: " FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <TextBlock Text="MB Bank (Ngân hàng Quân đội)" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                                    <TextBlock Text="Số tài khoản: " FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="6696669669" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Chủ tài khoản: " FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <TextBlock Text="Tiến Phạm" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <Button x:Name="BtnCopyDonate" Grid.Column="1" Content="📋 Sao chép STK" Style="{StaticResource AccentButton}"
+                                            VerticalAlignment="Bottom" Height="38" Padding="16,0" Click="BtnCopyDonate_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Stage 13 (Latest v2.6.0) Highlighted -->
+                            <TextBlock Text="LỊCH SỬ CẬP NHẬT THEO GIAI ĐOẠN" Style="{StaticResource SectionCategoryText}"/>
+
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource GreenVBrush}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="{DynamicResource GreenVBrush}" CornerRadius="5" Padding="8,2" Margin="0,1,9,0" VerticalAlignment="Top">
+                                            <TextBlock x:Name="TxtLatestStageVersion" Text="v2.6.0" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="Giai đoạn 13 — Tối ưu Hiệu năng Zero-Lag Toàn diện, Sửa lỗi Lõi &amp; Giao diện Fluent 2 Mới"
+                                                   TextWrapping="Wrap" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource CadBannerBgBrush}" CornerRadius="6" Padding="8,2" VerticalAlignment="Top">
+                                            <TextBlock Text="Ngày cập nhật: 04/12/2026" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}"/>
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="19.5" Foreground="{DynamicResource TextSecondaryBrush}">
+                                        • Tối ưu hóa hiệu năng cực đại (0.00% CPU khi nghỉ, 0 cấp phát rác GC trên đường nóng gõ phím): bảng tra phẳng O(1) ComposeTable, bộ đệm Gõ tắt bất biến O(1) không khóa luồng Hook, ngủ đông bộ quét CAD khi không mở bản vẽ và tái sử dụng bộ đệm Win32 ThreadStatic.&#x0a;
+                                        • Sửa triệt để các lỗi ngữ âm &amp; tình huống thực tế: tự ghép vần ươ hai chiều (nuwocs → nước, duwocj → được, nguwoif → người, trwongf → trường), hỗ trợ gi+w (giwx → giữ, giwongf → giường), chặn lỗi vần ưô, bảo vệ biểu thức code arr[0]/list[i], phục hồi thông minh từ tiếng Anh (win, wit, law, raw, teams, coins...) và xóa sạch bộ nhớ phím gốc sau Backspace.&#x0a;
+                                        • Sửa dứt điểm lỗi nháy đúp icon khay hệ thống bị đảo nhầm V/E, khóa tổ hợp Ctrl+Shift trong Game đã loại trừ (PUBG/CS2), bảo toàn bảng Font RTF trong Word, chống nháy khi dán Clipboard CAD và kích hoạt sẵn HWND ngầm cho cờ --minimized / --replace.&#x0a;
+                                        • Thiết kế lại toàn bộ giao diện Fluent 2 hiện đại trên Windows (cửa sổ co giãn linh hoạt, thanh cuộn mượt, tìm kiếm Gõ tắt tức thì, công cụ Chuyển mã nâng cao) &amp; giao diện bảng NSTableView trên macOS, mở rộng lên 155+ ca tự kiểm thử tự động.
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Complete Prior Stages (Stage 1 -> Stage 12) -->
+                            <Expander Style="{StaticResource FluentExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <TextBlock Text="📋  Xem đầy đủ các giai đoạn trước (Giai đoạn 1 → 12: v1.0.0 → v2.5.0)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="• v2.5.0 (01/12/2026) — Giai đoạn 12 (GitHub RinPT95 &amp; Khóa nhận diện thương hiệu):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Chuyển kho mã nguồn sang GitHub chính thức RinPT95/RinKey, cố định màu chuẩn biểu tượng V xanh lá (#16A34A) / E đỏ (#DC2626) và chuẩn hóa Tab Thông tin."/>
+
+                                    <TextBlock Text="• v2.4.2 (29/11/2026) — Giai đoạn 11b (Admin-Safe &amp; Đồng bộ nâng cấp):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Bổ sung thông điệp xuyên quyền UIPI (WM_EXIT_RINKEY) và cờ --replace tự động đóng sạch bản RinKey cũ chạy quyền Admin khi cài nâng cấp; thêm kiểm tra cập nhật cho macOS."/>
+
+                                    <TextBlock Text="• v2.4.0 (29/11/2026) — Giai đoạn 11 (MicroStation V8 &amp; Tự đồng bộ VERSION):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Tích hợp chế độ riêng cho bản vẽ MicroStation V8 (V8 2004 / V8 XM / V8i / CE), quét Font lai Win32 + UI Automation đọc Ribbon AutoCAD/MicroStation, tự đồng bộ tệp VERSION."/>
+
+                                    <TextBlock Text="• v2.3.0 (29/11/2026) — Giai đoạn 10 (Turbo Zero-Lag Windows &amp; macOS):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Thay thế hook chuột đồng bộ WH_MOUSE_LL bằng Win32 Raw Input bất đồng bộ (WM_INPUT), bộ đệm SendInput tái sử dụng, tách CGEventTap macOS sang luồng nền CFRunLoop riêng."/>
+
+                                    <TextBlock Text="• v2.2.0 (29/11/2026) — Giai đoạn 9 (Sửa ComboBox &amp; Ra mắt macOS Universal):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Sửa lỗi hiển thị đúp ở ComboBox Windows và ra mắt phiên bản RinKey gốc cho macOS (Swift + AppKit Universal Binary arm64 + x86_64)."/>
+
+                                    <TextBlock Text="• v2.1.1 / v2.1.0 (29/11/2026) — Giai đoạn 8 (An toàn đa luồng &amp; Khởi động âm thầm):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,8"
+                                               Text="Khóa đồng bộ StateSyncRoot, tự sao lưu settings.json.bak, tự phục hồi Hook sau Sleep, tắt thông báo mini khởi động và tích hợp tự kiểm thử --selftest."/>
+
+                                    <TextBlock Text="• v2.0.0 → v1.0.0 (25–29/11/2026) — Giai đoạn 1 → 7 (Nền tảng RinKey):" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,2,0,0"
+                                               Text="Luồng WH_KEYBOARD_LL độc lập ưu tiên Highest, tự sửa khóa StartupApproved\Run, hoàn nguyên đúp phím (ww → w, [[ → [), bỏ dấu tự do từ đã gõ, Tab CAD Font-Aware, 18 bảng mã, 7 kiểu gõ và chuyển mã RTF Word."/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ================= COMPACT / CLASSIC VIEW (Toggled via ⇄ on Title Bar) ================= -->
+            <Border x:Name="ClassicViewRoot" Grid.Row="2" Visibility="Collapsed" Padding="20,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <TextBlock Text="⚡ Chế độ giao diện Gọn nhẹ (Compact)" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Nhấn ⇄ để mở đầy đủ 8 tab nâng cao" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Border Style="{StaticResource SettingCard}" Padding="14,10">
+                        <UniformGrid Columns="2">
+                            <CheckBox x:Name="ChkClassicSpell" Content="Kiểm tra chính tả" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicMacro" Content="Cho phép gõ tắt" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicModernTone" Content="Đặt dấu oà, uý" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicPerApp" Content="Nhớ V/E theo ứng dụng" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicGameMode" Content="Chế độ Game" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicSound" Content="Âm thanh chuyển V/E" Margin="4,7" Click="ClassicOption_Changed"/>
+                            <CheckBox x:Name="ChkClassicStartup" Content="Khởi động cùng Windows" Margin="4,7" Click="ChkClassicStartup_Click"/>
+                            <CheckBox x:Name="ChkClassicRetroactive" Content="Bỏ dấu tự do từ đã gõ" Margin="4,7" Click="ClassicOption_Changed"/>
+                        </UniformGrid>
+                    </Border>
+                    <DockPanel Margin="2,4,0,0">
+                        <TextBlock Text="© Tiến Phạm - Ban QLDA ĐTXD CT Nông nghiệp TP. Đồng Nai" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="📋 Chuyển mã Clipboard" Style="{StaticResource PillButton}" Margin="0,0,8,0" Click="BtnConvertClipboardNow_Click"/>
+                            <Button Content="Mở giao diện Đầy đủ ⇄" Style="{StaticResource AccentButton}" Click="BtnSwitchGuiMode_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\RinKey.ico</ApplicationIcon>
+    <AssemblyName>RinKey</AssemblyName>
+    <RootNamespace>RinKey</RootNamespace>
+
+    <!-- Single Source of Truth: Automatically reads root VERSION file unless overridden by -p:Version=... -->
+    <RinKeyVersionFile>$(MSBuildThisFileDirectory)..\..\VERSION</RinKeyVersionFile>
+    <Version Condition="'$(Version)' == '' and Exists('$(RinKeyVersionFile)')">$([System.IO.File]::ReadAllText('$(RinKeyVersionFile)').Trim())</Version>
+    <Version Condition="'$(Version)' == ''">2.6.0</Version>
+    <VersionPrefix>$(Version)</VersionPrefix>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <Authors>Tiến Phạm</Authors>
+    <Company>Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai</Company>
+    <Product>RinKey - Phần mềm gõ Tiếng Việt trên Windows</Product>
+    <Description>Bộ gõ Tiếng Việt mã nguồn mở hiện đại trên Windows — lõi hook luồng riêng siêu mượt, hỗ trợ Hook + IME, Dark Mode, CAD/MicroStation V7/V8/V8i/CE Font-Aware và bỏ dấu tự do.</Description>
+    <Copyright>Copyright © Tiến Phạm - Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai</Copyright>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <!-- Official MSBuild-safe UTC build date stamp (formatted to InvariantCulture in C# at runtime) -->
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
+
+  <!-- Prevent CS0104 ambiguous reference errors between WPF & WinForms -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- Embed all visual assets cleanly as WPF Pack Resources -->
+  <ItemGroup>
+    <Resource Include="Assets\RinKey_Logo.png" />
+    <Resource Include="Assets\icon_v_green.png" />
+    <Resource Include="Assets\icon_e_red.png" />
+    <Resource Include="Assets\RinKey.ico" />
+    <Resource Include="Assets\icon_v_green.ico" />
+    <Resource Include="Assets\icon_e_red.ico" />
+  </ItemGroup>
+
+</Project>
