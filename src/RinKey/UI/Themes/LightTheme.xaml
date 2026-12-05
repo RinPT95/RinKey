@@ -1,0 +1,41 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+    <!-- Fluent 2 Crisp Daylight Palette (Frozen brushes for zero WPF render-thread overhead) -->
+    <SolidColorBrush x:Key="WindowBgBrush" Color="#F3F6FB" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#E8EEF7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TopBarBgBrush" Color="#FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#EDF2FA" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#D4DFEE" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E2EAF5" po:Freeze="True"/>
+    <SolidColorBrush x:Key="InputBgBrush" Color="#F8FAFC" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#0284C7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#0369A1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#E0F2FE" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" po:Freeze="True"/>
+
+    <!-- Official Locked RinKey Brand Status Colors -->
+    <SolidColorBrush x:Key="GreenVBrush" Color="#16A34A" po:Freeze="True"/>
+    <SolidColorBrush x:Key="GreenVSubtleBrush" Color="#DCFCE7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RedEBrush" Color="#DC2626" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RedESubtleBrush" Color="#FEE2E2" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="CadAccentBrush" Color="#059669" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CadBannerBgBrush" Color="#ECFDF5" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#D97706" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningSubtleBrush" Color="#FEF3C7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SegmentBgBrush" Color="#E2E8F2" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#CBD5E1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#94A3B8" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="HeaderStripeBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
+        <GradientStop Color="#0369A1" Offset="0"/>
+        <GradientStop Color="#0284C7" Offset="0.5"/>
+        <GradientStop Color="#16A34A" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>
