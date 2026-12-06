@@ -9,7 +9,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VersionFile = Join-Path $RepoRoot "VERSION"
 
 if (-not (Test-Path $VersionFile)) {
-    [System.IO.File]::WriteAllText($VersionFile, "2.6.0`n", [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($VersionFile, "2.8.0`n", [System.Text.UTF8Encoding]::new($false))
 }
 
 $current = (Get-Content $VersionFile -Raw).Trim()
@@ -53,21 +53,23 @@ $readmePath = Join-Path $RepoRoot "README.md"
 if (Test-Path $readmePath) {
     $rm = [System.IO.File]::ReadAllText($readmePath, [System.Text.Encoding]::UTF8)
     $rm = [regex]::Replace($rm, 'RinKey_Setup_\d+\.\d+\.\d+\.exe', "RinKey_Setup_$newVer.exe")
+    $rm = [regex]::Replace($rm, 'RinKey_Setup_\d+\.\d+\.\d+_x86\.exe', "RinKey_Setup_${newVer}_x86.exe")
     $rm = [regex]::Replace($rm, 'RinKey_Portable_\d+\.\d+\.\d+_win-x64\.zip', "RinKey_Portable_${newVer}_win-x64.zip")
+    $rm = [regex]::Replace($rm, 'RinKey_Portable_\d+\.\d+\.\d+_win-x86\.zip', "RinKey_Portable_${newVer}_win-x86.zip")
     $rm = [regex]::Replace($rm, 'RinKey_macOS_Universal_\d+\.\d+\.\d+\.dmg', "RinKey_macOS_Universal_$newVer.dmg")
     $rm = [regex]::Replace($rm, 'RinKey_macOS_Universal_\d+\.\d+\.\d+\.zip', "RinKey_macOS_Universal_$newVer.zip")
     $rm = [regex]::Replace($rm, 'build_macos\.sh \d+\.\d+\.\d+', "build_macos.sh $newVer")
     [System.IO.File]::WriteAllText($readmePath, $rm, [System.Text.UTF8Encoding]::new($false))
 }
 
-# 4. Sync fallback string in MainWindow.xaml & TrayPopupWindow.xaml
+# 4. Sync ONLY active header/latest stage controls in MainWindow.xaml (NEVER touch historical v1.0.0..v2.7.0 rows!)
 $mwPath = Join-Path $RepoRoot "src/RinKey/UI/MainWindow.xaml"
 if (Test-Path $mwPath) {
     $mw = [System.IO.File]::ReadAllText($mwPath, [System.Text.Encoding]::UTF8)
     $mw = [regex]::Replace($mw, 'x64 · \d+\.\d+\.\d+ · [A-Za-z]{3} \d{2} \d{4}', "x64 · $newVer · $todayDisplay")
     $mw = [regex]::Replace($mw, '(x:Name="TxtAboutBadge" Text="v)\d+\.\d+\.\d+', "`${1}$newVer")
     $mw = [regex]::Replace($mw, '(x:Name="TxtLatestStageVersion" Text="v)\d+\.\d+\.\d+(")', "`${1}$newVer`${2}")
-    $mw = [regex]::Replace($mw, '(Text="Ngày cập nhật: )\d{2}/\d{2}/\d{4}(")', "`${1}$todayVN`${2}")
+    $mw = [regex]::Replace($mw, '(x:Name="TxtLatestStageDate"[^>]*Text=")\d{2}/\d{2}/\d{4}(")', "`${1}$todayVN`${2}")
     [System.IO.File]::WriteAllText($mwPath, $mw, [System.Text.UTF8Encoding]::new($false))
 }
 

@@ -41,6 +41,7 @@ public readonly struct EngineOptions
     public readonly bool SpellCheck;
     public readonly bool AutoCapitalizeSentence;
     public readonly CustomKeyMap CustomKeys;
+    public readonly bool EnableBracketShortcut;
 
     public EngineOptions(
         InputMethodType inputMethod,
@@ -49,7 +50,8 @@ public readonly struct EngineOptions
         bool freeTonePlacement,
         bool spellCheck,
         bool autoCapitalizeSentence,
-        CustomKeyMap customKeys)
+        CustomKeyMap customKeys,
+        bool enableBracketShortcut = true)
     {
         InputMethod = inputMethod;
         Encoding = encoding;
@@ -58,6 +60,7 @@ public readonly struct EngineOptions
         SpellCheck = spellCheck;
         AutoCapitalizeSentence = autoCapitalizeSentence;
         CustomKeys = customKeys;
+        EnableBracketShortcut = enableBracketShortcut;
     }
 }
 
@@ -390,7 +393,9 @@ public sealed class VietnameseEngine
 
         // 0. Telex Bracket Shorthands: '[' -> 'ơ', '[[' -> '['; ']' -> 'ư', ']]' -> ']'
         //    Protected against corrupting code/array expressions like arr[0], list[i], a[1]!
-        if (opt.InputMethod is InputMethodType.Telex or InputMethodType.TelexVni && (lower == '[' || lower == ']'))
+        if (opt.EnableBracketShortcut &&
+            opt.InputMethod is InputMethodType.Telex or InputMethodType.TelexVni or InputMethodType.Custom &&
+            (lower == '[' || lower == ']'))
         {
             uint bFlag = lower == '[' ? UNDO_LBRACKET : UNDO_RBRACKET;
             SlotOrigin expectedOrigin = lower == '[' ? SlotOrigin.StandaloneLBracket : SlotOrigin.StandaloneRBracket;
@@ -928,20 +933,24 @@ public sealed class VietnameseEngine
         bool isViqr = opt.InputMethod == InputMethodType.Viqr;
         bool isCustom = opt.InputMethod == InputMethodType.Custom;
 
-        bool isHornKey = (isVni && lower == '7') || (isViqr && lower == '+');
-        bool isBreveKey = (isVni && lower == '8') || (isViqr && lower == '(');
+        char ckHorn = char.ToLowerInvariant(opt.CustomKeys.Horn);
+        char ckBreve = char.ToLowerInvariant(opt.CustomKeys.Breve);
+        bool customSplit = isCustom && ckHorn != ckBreve;
+
+        bool isHornKey = (isVni && lower == '7') || (isViqr && lower == '+') || (customSplit && lower == ckHorn);
+        bool isBreveKey = (isVni && lower == '8') || (isViqr && lower == '(') || (customSplit && lower == ckBreve);
         bool isWKey = ((isTelex || isSimple1 || isSimple2) && lower == 'w') ||
-                      (isCustom && lower == char.ToLowerInvariant(opt.CustomKeys.BreveHorn));
+                      (isCustom && !customSplit && lower == ckHorn);
 
         if (!isHornKey && !isBreveKey && !isWKey) return false;
 
-        // Standalone 'w' -> 'ư': pressing 'w' again replaces 'ư' with literal 'w' (WW -> W, ww -> w, tww -> tw, giww -> giw)!
+        // Standalone 'w' -> 'ư': pressing the same key again replaces 'ư' with the literal key (WW -> W, ww -> w, tww -> tw, giww -> giw)!
         if (isWKey && _slots.Count > 0 && _slots[^1].Origin == SlotOrigin.StandaloneW)
         {
             bool origUpper = _slots[^1].IsUpper;
             _slots[^1] = new CharSlot
             {
-                BaseLower = 'w',
+                BaseLower = lower,
                 IsUpper = origUpper,
                 Shape = VowelShape.None,
                 Tone = ToneMark.None,
@@ -1263,5 +1272,73 @@ public sealed class VietnameseEngine
         map['đ'] = new CharSlot { BaseLower = 'd', IsUpper = false, IsStrokedD = true };
         map['Đ'] = new CharSlot { BaseLower = 'd', IsUpper = true, IsStrokedD = true };
         return map;
+    }
+
+    public static bool IsInRestoreExceptions(string rawWord, string? exceptionsCsv)
+    {
+        if (string.IsNullOrEmpty(rawWord) || string.IsNullOrWhiteSpace(exceptionsCsv)) return false;
+        foreach (string part in exceptionsCsv.Split(new[] { ',', ';', '\n', '\r', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            if (string.Equals(rawWord, part.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    public static string ReplayRawWord(string rawWord, in EngineOptions opt, bool autoRestoreInvalid = true, string? restoreExceptions = null)
+    {
+        if (string.IsNullOrEmpty(rawWord)) return rawWord;
+        var eng = new VietnameseEngine();
+        for (int i = 0; i < rawWord.Length; i++) eng.ProcessChar(rawWord[i], in opt);
+        if (autoRestoreInvalid && !eng.IsCurrentWordValidVietnamese() && !IsInRestoreExceptions(rawWord, restoreExceptions))
+            return rawWord;
+        return string.IsNullOrEmpty(eng.CurrentUnicodeWord) ? rawWord : eng.CurrentUnicodeWord;
+    }
+
+    public static bool IsModifierSymbolForOptions(char c, in EngineOptions opt)
+    {
+        if (opt.InputMethod == InputMethodType.Viqr && c is '\'' or '`' or '?' or '~' or '.' or '^' or '+' or '(')
+            return true;
+        if (opt.EnableBracketShortcut &&
+            opt.InputMethod is InputMethodType.Telex or InputMethodType.TelexVni or InputMethodType.Custom &&
+            c is '[' or ']')
+        {
+            return true;
+        }
+        if (opt.InputMethod == InputMethodType.Custom && !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c))
+        {
+            char lo = char.ToLowerInvariant(c);
+            var ck = opt.CustomKeys;
+            return lo == char.ToLowerInvariant(ck.Acute) ||
+                   lo == char.ToLowerInvariant(ck.Grave) ||
+                   lo == char.ToLowerInvariant(ck.HookAbove) ||
+                   lo == char.ToLowerInvariant(ck.Tilde) ||
+                   lo == char.ToLowerInvariant(ck.DotBelow) ||
+                   lo == char.ToLowerInvariant(ck.RemoveTone) ||
+                   lo == char.ToLowerInvariant(ck.Horn) ||
+                   lo == char.ToLowerInvariant(ck.Breve) ||
+                   lo == char.ToLowerInvariant(ck.StrokeD) ||
+                   lo == char.ToLowerInvariant(ck.CircumflexA) ||
+                   lo == char.ToLowerInvariant(ck.CircumflexE) ||
+                   lo == char.ToLowerInvariant(ck.CircumflexO);
+        }
+        return false;
+    }
+
+    public static string ReplayRawSentence(string rawSentence, in EngineOptions opt, bool autoRestoreInvalid = true, string? restoreExceptions = null)
+    {
+        if (string.IsNullOrEmpty(rawSentence)) return rawSentence;
+        var sb = new StringBuilder(rawSentence.Length);
+        var token = new StringBuilder(24);
+        for (int i = 0; i < rawSentence.Length; i++)
+        {
+            char c = rawSentence[i];
+            bool isWordChar = char.IsLetterOrDigit(c) || IsModifierSymbolForOptions(c, in opt);
+            if (isWordChar) token.Append(c);
+            else
+            {
+                if (token.Length > 0) { sb.Append(ReplayRawWord(token.ToString(), in opt, autoRestoreInvalid, restoreExceptions)); token.Clear(); }
+                sb.Append(c);
+            }
+        }
+        if (token.Length > 0) sb.Append(ReplayRawWord(token.ToString(), in opt, autoRestoreInvalid, restoreExceptions));
+        return sb.ToString();
     }
 }

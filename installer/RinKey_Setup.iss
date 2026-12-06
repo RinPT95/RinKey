@@ -10,7 +10,7 @@
     #define MyAppVersion Trim(FileRead(VersionFile))
     #expr FileClose(VersionFile)
   #else
-    #define MyAppVersion "2.6.0"
+    #define MyAppVersion "2.8.0"
   #endif
 #endif
 #define MyAppName "RinKey"
@@ -31,14 +31,22 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
+#ifndef MyAppArch
+  #define MyAppArch "x64"
+#endif
+#if MyAppArch == "x86"
+OutputBaseFilename=RinKey_Setup_{#MyAppVersion}_x86
+ArchitecturesAllowed=x86compatible x64compatible
+#else
 OutputBaseFilename=RinKey_Setup_{#MyAppVersion}
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 SetupIconFile=..\src\RinKey\Assets\RinKey.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=force
@@ -52,7 +60,7 @@ Name: "desktopicon"; Description: "Tạo biểu tượng RinKey ngoài màn hìn
 Name: "startupicon"; Description: "Tự động khởi động RinKey cùng Windows (khuyên dùng)"; GroupDescription: "Tùy chọn bổ sung:"
 
 [Files]
-Source: "..\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\publish\win-{#MyAppArch}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"

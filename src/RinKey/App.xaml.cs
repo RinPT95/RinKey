@@ -38,6 +38,7 @@ public partial class App : Application
     public MainWindow? MainSettingsWindow { get; private set; }
     public TrayPopupWindow? TrayPopup { get; private set; }
     public CompositionWindow? ImeOverlay { get; private set; }
+    public SpellOverlayWindow? SpellOverlay { get; private set; }
     public bool IsExiting { get; private set; }
 
     public App()
@@ -52,7 +53,9 @@ public partial class App : Application
         SessionEnding += (_, _) =>
         {
             SettingsService.FlushPending();
-            HookService?.Dispose();
+            try { SpellOverlay?.Close(); } catch { }
+        try { ImeOverlay?.Close(); } catch { }
+        HookService?.Dispose();
         };
     }
 
@@ -66,8 +69,9 @@ public partial class App : Application
             if (e.Args.Contains("--selftest", StringComparer.OrdinalIgnoreCase))
             {
                 var (ok, passed, total, report) = SelfTestRunner.RunAll();
-                string reportPath = Path.Combine(AppContext.BaseDirectory, "selftest_report.txt");
+                string reportPath = Path.Combine(SystemService.GetApplicationDirectory(), "selftest_report.txt");
                 try { File.WriteAllText(reportPath, report, System.Text.Encoding.UTF8); } catch { }
+                try { Console.WriteLine(report); } catch { }
                 if (!e.Args.Contains("--silent", StringComparer.OrdinalIgnoreCase))
                 {
                     MessageBox.Show(report, ok ? "RinKey Self-Test: PASS" : "RinKey Self-Test: FAIL",
@@ -197,7 +201,15 @@ public partial class App : Application
                 ShowBalloon("RinKey", "Đã Reset bộ gõ & làm mới bố cục bàn phím thành công!");
             });
 
+            PhraseDictionaryEngine.EnsureLoaded();
+            MacroEngine.SyncFromExternalFileIfPresent(Settings);
+            HookService.SpellOverlayUpdated += (hint, isPhrase, x, y, show) => { if (show) SpellOverlay?.ShowMark(hint, isPhrase, x, y); else SpellOverlay?.HideMark(); };
+            HookService.SentenceRestoreRequested += (raw, restored, enc) => Dispatcher.BeginInvoke(() => ShowSentenceRestoreDialog(raw, restored, enc));
+            HookService.SelectionConvertRequested += () => Dispatcher.BeginInvoke(RunInPlaceSelectionConversionAsync);
+            HookService.RemoteShortcutRequested += () => Dispatcher.BeginInvoke(ShowRemoteShortcutDialog);
+
             ImeOverlay = new CompositionWindow();
+            SpellOverlay = new SpellOverlayWindow();
             TrayPopup = new TrayPopupWindow(this);
             MainSettingsWindow = new MainWindow(this);
             // Crucial: Ensure Win32 HWND exists even when launched silently (--minimized) so UIPI messages
@@ -221,6 +233,15 @@ public partial class App : Application
                     }
                 });
 
+            int snapIdx = Array.FindIndex(e.Args, a => a.Equals("--ui-snapshot", StringComparison.OrdinalIgnoreCase));
+            if (snapIdx >= 0 && snapIdx + 1 < e.Args.Length)
+            {
+                System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+                ShowMainWindow();
+                _ = RunUiSnapshotSuiteAsync(e.Args[snapIdx + 1]);
+                return;
+            }
+
             if (Settings.ShowWindowOnStartup && !startMinimized)
             {
                 ShowMainWindow();
@@ -230,11 +251,18 @@ public partial class App : Application
         catch (Exception ex)
         {
             string logPath = LogError("OnStartup", ex);
-            MessageBox.Show(
-                $"RinKey gặp lỗi khi khởi động:\n\n{ex.Message}\n\nChi tiết đã được lưu tại:\n{logPath}",
-                "RinKey - Lỗi khởi động",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            if (!e.Args.Contains("--silent", StringComparer.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    $"RinKey gặp lỗi khi khởi động:\n\n{ex.Message}\n\nChi tiết đã được lưu tại:\n{logPath}",
+                    "RinKey - Lỗi khởi động",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            else
+            {
+                try { Console.Error.WriteLine(ex); } catch { }
+            }
             Shutdown(1);
         }
     }
@@ -366,8 +394,8 @@ public partial class App : Application
     {
         try
         {
-            string cv = SystemService.BrandColorVietnamese;
-            string ce = SystemService.BrandColorEnglish;
+            string cv = GetPresetVietnameseHex();
+            string ce = GetPresetEnglishHex();
 
             if (_cachedIconV == null || _cachedColorV != cv)
             {
@@ -396,8 +424,8 @@ public partial class App : Application
         bool isV = HookService.IsEffectiveVietnamese;
 
         if (_cachedIconV == null || _cachedIconE == null ||
-            _cachedColorV != SystemService.BrandColorVietnamese ||
-            _cachedColorE != SystemService.BrandColorEnglish)
+            _cachedColorV != GetPresetVietnameseHex() ||
+            _cachedColorE != GetPresetEnglishHex())
         {
             RebuildCachedIcons();
         }
@@ -519,15 +547,185 @@ public partial class App : Application
         if (TrayPopup?.IsVisible == true) TrayPopup.RefreshState();
     }
 
+    public string GetPresetVietnameseHex() => Settings.TrayIconPreset switch
+    {
+        TrayColorPreset.Blue => "#0284C7",
+        TrayColorPreset.Red => "#DC2626",
+        _ => "#16A34A"
+    };
+
+    public string GetPresetEnglishHex() => Settings.TrayIconPreset == TrayColorPreset.Red ? "#475569" : "#DC2626";
+
+    private int _selectionConvBusy;
+
+    private IntPtr CaptureExternalTargetWindow()
+    {
+        IntPtr fg = Interop.NativeMethods.GetForegroundWindow();
+        if (fg != IntPtr.Zero)
+        {
+            Interop.NativeMethods.GetWindowThreadProcessId(fg, out uint pid);
+            if (pid != (uint)Environment.ProcessId) return fg;
+        }
+        return IntPtr.Zero;
+    }
+
+    private void ShowSentenceRestoreDialog(string raw, string restored, CharacterEncodingType enc)
+    {
+        try
+        {
+            IntPtr targetHwnd = CaptureExternalTargetWindow();
+            var dlg = new RestoreConfirmWindow(raw, restored);
+            if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.EditedText))
+            {
+                string finalText = dlg.EditedText;
+                if (targetHwnd != IntPtr.Zero) Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+                Task.Delay(65).ContinueWith(_ =>
+                {
+                    if (targetHwnd != IntPtr.Zero) Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+                    HookService.ApplyConfirmedSentenceRestore(raw, finalText, enc);
+                });
+            }
+            else if (targetHwnd != IntPtr.Zero)
+            {
+                Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+            }
+        }
+        catch { }
+    }
+
+    public void ShowPhraseDictionaryDialog(Window? owner = null)
+    {
+        try
+        {
+            var dlg = new PhraseDictionaryWindow();
+            if (owner != null && owner.IsVisible) dlg.Owner = owner;
+            else dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            dlg.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            LogError("ShowPhraseDictionaryDialog", ex);
+        }
+    }
+
+    public void ShowRemoteShortcutDialog()
+    {
+        try
+        {
+            IntPtr targetHwnd = CaptureExternalTargetWindow();
+            var dlg = new RemoteShortcutWindow(Settings);
+            if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.TextToSend))
+            {
+                string txt = dlg.TextToSend;
+                bool useClip = dlg.UseClipboard;
+                if (targetHwnd != IntPtr.Zero) Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+                Task.Delay(85).ContinueWith(_ =>
+                {
+                    if (targetHwnd != IntPtr.Zero) Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+                    HookService.InjectRemoteText(txt, useClip);
+                });
+            }
+            else if (targetHwnd != IntPtr.Zero)
+            {
+                Interop.NativeMethods.SetForegroundWindow(targetHwnd);
+            }
+        }
+        catch { }
+    }
+
+    private async void RunInPlaceSelectionConversionAsync()
+    {
+        if (Interlocked.CompareExchange(ref _selectionConvBusy, 1, 0) != 0) return;
+        try
+        {
+            string? backupText = Clipboard.ContainsText() ? Clipboard.GetText() : null;
+            string? backupRtf = Clipboard.ContainsData(DataFormats.Rtf) ? Clipboard.GetData(DataFormats.Rtf) as string : null;
+
+            uint seqBefore = Interop.NativeMethods.GetClipboardSequenceNumber();
+            Interop.NativeMethods.SendCleanCtrlC();
+
+            bool copied = false;
+            for (int elapsed = 0; elapsed < 240; elapsed += 15)
+            {
+                await Task.Delay(15);
+                if (Interop.NativeMethods.GetClipboardSequenceNumber() != seqBefore)
+                {
+                    copied = true;
+                    break;
+                }
+            }
+            if (!copied) return;
+
+            bool ok = Settings.ConvertAutoDetectSource
+                ? EncodingConverter.ConvertClipboardAuto(
+                    Settings.ConvertTargetEncoding,
+                    Settings.PreserveWordRtfFormatting,
+                    Settings.ConvertRenameFonts,
+                    Settings.ConvertRemoveDiacritics)
+                : EncodingConverter.ConvertClipboard(
+                    Settings.ConvertSourceEncoding,
+                    Settings.ConvertTargetEncoding,
+                    Settings.PreserveWordRtfFormatting,
+                    Settings.ConvertRemoveDiacritics,
+                    caseMode: null,
+                    renameFonts: Settings.ConvertRenameFonts);
+
+            if (ok)
+            {
+                await Task.Delay(35);
+                Interop.NativeMethods.SendCtrlV();
+                ShowBalloon("RinKey — Đã chuyển mã vùng chọn",
+                    $"Đã chuyển sang {EncodingConverter.GetEncodingDisplayName(Settings.ConvertTargetEncoding)}!");
+            }
+
+            if (backupText != null || backupRtf != null)
+            {
+                await Task.Delay(140);
+                try
+                {
+                    var restoreObj = new DataObject();
+                    if (backupText != null)
+                    {
+                        restoreObj.SetData(DataFormats.UnicodeText, backupText);
+                        restoreObj.SetData(DataFormats.Text, backupText);
+                    }
+                    if (!string.IsNullOrEmpty(backupRtf))
+                    {
+                        restoreObj.SetData(DataFormats.Rtf, backupRtf);
+                    }
+                    Clipboard.SetDataObject(restoreObj, true);
+                }
+                catch { }
+            }
+        }
+        catch { }
+        finally
+        {
+            Interlocked.Exchange(ref _selectionConvBusy, 0);
+        }
+    }
+
     public void RunClipboardConversion()
     {
-        bool ok = EncodingConverter.ConvertClipboard(
-            Settings.ConvertSourceEncoding,
-            Settings.ConvertTargetEncoding,
-            Settings.PreserveWordRtfFormatting);
+        bool ok = Settings.ConvertAutoDetectSource
+            ? EncodingConverter.ConvertClipboardAuto(
+                Settings.ConvertTargetEncoding,
+                Settings.PreserveWordRtfFormatting,
+                Settings.ConvertRenameFonts,
+                Settings.ConvertRemoveDiacritics)
+            : EncodingConverter.ConvertClipboard(
+                Settings.ConvertSourceEncoding,
+                Settings.ConvertTargetEncoding,
+                Settings.PreserveWordRtfFormatting,
+                Settings.ConvertRemoveDiacritics,
+                caseMode: null,
+                renameFonts: Settings.ConvertRenameFonts);
 
+        string srcLabel = Settings.ConvertAutoDetectSource
+            ? "Tự động (Đa bảng mã)"
+            : EncodingConverter.GetEncodingDisplayName(Settings.ConvertSourceEncoding);
         ShowBalloon("RinKey - Chuyển mã Clipboard",
-            ok ? $"Đã chuyển mã từ {EncodingConverter.GetEncodingDisplayName(Settings.ConvertSourceEncoding)} sang {EncodingConverter.GetEncodingDisplayName(Settings.ConvertTargetEncoding)}!"
+            ok ? $"Đã chuyển mã từ {srcLabel} sang {EncodingConverter.GetEncodingDisplayName(Settings.ConvertTargetEncoding)}!"
                : "Clipboard không có văn bản để chuyển mã.");
     }
 
@@ -553,6 +751,8 @@ public partial class App : Application
         SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
         SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
         SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
+        try { SpellOverlay?.Close(); } catch { }
+        try { ImeOverlay?.Close(); } catch { }
         HookService?.Dispose();
         if (_trayIcon != null)
         {
@@ -563,5 +763,73 @@ public partial class App : Application
         _cachedIconE?.Dispose();
         ReleaseMutexSafe();
         Shutdown();
+    }
+
+    private static void SaveWindowPng(Window win, string outPath)
+    {
+        win.UpdateLayout();
+        int w = Math.Max(320, (int)Math.Ceiling(win.ActualWidth * 1.5));
+        int h = Math.Max(240, (int)Math.Ceiling(win.ActualHeight * 1.5));
+        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 144, 144, System.Windows.Media.PixelFormats.Pbgra32);
+        rtb.Render(win);
+        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        using var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write);
+        enc.Save(fs);
+    }
+
+    private async Task RunUiSnapshotSuiteAsync(string outDir)
+    {
+        var origTheme = Settings.ThemeMode;
+        try
+        {
+            Directory.CreateDirectory(outDir);
+            await Task.Delay(350);
+            if (MainSettingsWindow == null) { ExitApplication(); return; }
+
+            // 1. Light Theme: Typing + Custom 12-Key Panel, Hotkeys (6 cards + F1-F12), Converter (RTF Font Rename + Strip Accents)
+            Settings.ThemeMode = AppThemeMode.Light;
+            ApplyTheme();
+            MainSettingsWindow.RefreshDynamicVisuals();
+            MainSettingsWindow.SetSnapshotState(0, scrollBottom: false, showCustomKeys: true);
+            await Task.Delay(180);
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_typing.png"));
+
+            MainSettingsWindow.SetSnapshotState(1, scrollBottom: false, showCustomKeys: false);
+            await Task.Delay(150);
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_hotkeys.png"));
+
+            MainSettingsWindow.SetSnapshotState(5, scrollBottom: false, showCustomKeys: false);
+            await Task.Delay(150);
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_converter.png"));
+
+            // 2. Dark Theme: Font Manager, About + Chronological History (v1.0.0 -> v2.8.0), and PhraseDictionaryWindow
+            Settings.ThemeMode = AppThemeMode.Dark;
+            ApplyTheme();
+            MainSettingsWindow.RefreshDynamicVisuals();
+            MainSettingsWindow.SetSnapshotState(8, scrollBottom: false, showCustomKeys: false);
+            await Task.Delay(450);
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_dark_fonts.png"));
+
+            MainSettingsWindow.SetSnapshotState(7, scrollBottom: true, showCustomKeys: false);
+            await Task.Delay(200);
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_dark_about_history.png"));
+
+            var phraseWin = new PhraseDictionaryWindow { WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            phraseWin.Show();
+            await Task.Delay(220);
+            SaveWindowPng(phraseWin, Path.Combine(outDir, "rinkey_v280_dark_phrases_dialog.png"));
+            phraseWin.Close();
+        }
+        catch (Exception ex)
+        {
+            LogError("RunUiSnapshotSuiteAsync", ex);
+        }
+        finally
+        {
+            Settings.ThemeMode = origTheme;
+            ExitApplication();
+        }
     }
 }

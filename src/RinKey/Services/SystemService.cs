@@ -5,6 +5,7 @@ using System.Linq;
 using System.Media;
 using System.Net.Http;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,8 @@ public sealed record UpdateCheckResult(
     string LatestVersion,
     string ReleasePageUrl,
     string InstallerDownloadUrl,
+    string SumsDownloadUrl,
+    string InstallerAssetName,
     string Message);
 
 public static class SystemService
@@ -67,7 +70,7 @@ public static class SystemService
             if (v != null) return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
         }
         catch { }
-        return "2.6.0";
+        return "2.8.0";
     }
 
     private static string ResolveBuildDate()
@@ -136,6 +139,20 @@ public static class SystemService
         }
         catch { }
         return string.Empty;
+    }
+
+    /// <summary>
+    /// Returns the REAL directory containing RinKey.exe (never the .NET Single-File %TEMP%\.net\ self-extract cache!).
+    /// </summary>
+    public static string GetApplicationDirectory()
+    {
+        string exe = GetCurrentExecutablePath();
+        if (!string.IsNullOrEmpty(exe))
+        {
+            string? dir = Path.GetDirectoryName(exe);
+            if (!string.IsNullOrWhiteSpace(dir)) return dir;
+        }
+        return AppContext.BaseDirectory;
     }
 
     public static (bool IsEnabled, string StatusText) GetCachedStartupStatus(bool fallbackSetting)
@@ -360,17 +377,25 @@ public static class SystemService
         if (string.IsNullOrEmpty(exePath)) return false;
         try
         {
+            SettingsService.FlushPending();
             var psi = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = "--restarted",
+                Arguments = "--replace --restarted",
                 UseShellExecute = true,
                 Verb = asAdmin ? "runas" : ""
             };
             var proc = Process.Start(psi);
             if (proc != null)
             {
-                Environment.Exit(0);
+                if (System.Windows.Application.Current is App app)
+                {
+                    app.ExitApplication();
+                }
+                else
+                {
+                    Environment.Exit(0);
+                }
                 return true;
             }
         }
@@ -429,9 +454,10 @@ public static class SystemService
         return ms.ToArray();
     }
 
-    private static readonly HttpClient SharedHttpClient = CreateSharedHttpClient();
+    private static readonly HttpClient SharedHttpClient = CreateSharedHttpClient(TimeSpan.FromSeconds(12));
+    private static readonly HttpClient DownloadHttpClient = CreateSharedHttpClient(TimeSpan.FromMinutes(3));
 
-    private static HttpClient CreateSharedHttpClient()
+    private static HttpClient CreateSharedHttpClient(TimeSpan timeout)
     {
         var handler = new SocketsHttpHandler
         {
@@ -439,92 +465,131 @@ public static class SystemService
         };
         var client = new HttpClient(handler)
         {
-            Timeout = Timeout.InfiniteTimeSpan
+            Timeout = timeout
         };
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"RinKey/{CurrentVersion}");
         return client;
     }
 
-    /// <summary>Queries GitHub Releases API (TLS 1.3) and locates the direct RinKey_Setup_*.exe installer asset.</summary>
+    /// <summary>Queries GitHub Releases API (TLS 1.3) and locates architecture-matching Setup.exe + SHA256SUMS.txt.</summary>
     public static async Task<UpdateCheckResult> CheckForUpdatesAsync(string manifestUrl)
     {
         try
         {
-            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(10));
             using var req = new HttpRequestMessage(HttpMethod.Get, manifestUrl);
+            req.Headers.UserAgent.ParseAdd($"RinKey/{CurrentVersion}");
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
-
-            using var response = await SharedHttpClient.SendAsync(req, cts.Token);
+            using var response = await SharedHttpClient.SendAsync(req);
             if (!response.IsSuccessStatusCode)
-            {
-                return new UpdateCheckResult(
-                    false, CurrentVersion, GitHubRepoUrl + "/releases", "",
-                    $"Không tìm thấy bản phát hành mới (HTTP {(int)response.StatusCode}). Hiện tại: v{CurrentVersion}.");
-            }
+                return new UpdateCheckResult(false, CurrentVersion, GitHubRepoUrl + "/releases", "", "", "", $"Không tìm thấy bản phát hành mới (HTTP {(int)response.StatusCode}). Hiện tại: v{CurrentVersion}.");
 
-            string json = await response.Content.ReadAsStringAsync(cts.Token);
+            string json = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-
             string tag = root.TryGetProperty("tag_name", out var t) ? t.GetString()?.TrimStart('v', 'V') ?? CurrentVersion : CurrentVersion;
             string pageUrl = root.TryGetProperty("html_url", out var u) ? u.GetString() ?? (GitHubRepoUrl + "/releases") : (GitHubRepoUrl + "/releases");
-            string setupUrl = string.Empty;
+            string setupUrl = string.Empty, setupName = string.Empty, sumsUrl = string.Empty;
+            bool is64Bit = Environment.Is64BitProcess;
 
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
                 foreach (var asset in assets.EnumerateArray())
                 {
                     string name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    if (name.StartsWith("RinKey_Setup_", StringComparison.OrdinalIgnoreCase) &&
-                        name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                        asset.TryGetProperty("browser_download_url", out var dl))
+                    string dl = asset.TryGetProperty("browser_download_url", out var d) ? d.GetString() ?? "" : "";
+                    if (string.IsNullOrEmpty(dl)) continue;
+                    if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) sumsUrl = dl;
+                    else if (name.StartsWith("RinKey_Setup_", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                     {
-                        setupUrl = dl.GetString() ?? "";
-                        break;
+                        bool isX86Asset = name.Contains("x86", StringComparison.OrdinalIgnoreCase);
+                        if ((is64Bit && !isX86Asset) || (!is64Bit && isX86Asset))
+                        {
+                            setupUrl = dl;
+                            setupName = name;
+                        }
                     }
                 }
             }
-
             if (Version.TryParse(tag, out var latest) && Version.TryParse(CurrentVersion, out var current) && latest > current)
-            {
-                return new UpdateCheckResult(true, tag, pageUrl, setupUrl, $"Đã có phiên bản mới RinKey v{tag} (hiện tại: v{CurrentVersion})!");
-            }
-
-            return new UpdateCheckResult(false, CurrentVersion, pageUrl, setupUrl, $"RinKey v{CurrentVersion} là phiên bản mới nhất.");
+                return new UpdateCheckResult(true, tag, pageUrl, setupUrl, sumsUrl, setupName, $"Đã có phiên bản mới RinKey v{tag} (hiện tại: v{CurrentVersion})!");
+            return new UpdateCheckResult(false, CurrentVersion, pageUrl, setupUrl, sumsUrl, setupName, $"RinKey v{CurrentVersion} là phiên bản mới nhất.");
         }
         catch (Exception ex)
         {
-            return new UpdateCheckResult(false, CurrentVersion, GitHubRepoUrl + "/releases", "", $"Không thể kiểm tra cập nhật lúc này ({ex.Message}).");
+            return new UpdateCheckResult(false, CurrentVersion, GitHubRepoUrl + "/releases", "", "", "", $"Không thể kiểm tra cập nhật lúc này ({ex.Message}).");
         }
     }
 
-    /// <summary>Downloads RinKey_Setup_{ver}.exe to %TEMP% and launches it cleanly for 1-click upgrade!</summary>
-    public static async Task<(bool Success, string Message)> DownloadAndLaunchInstallerAsync(string installerUrl, string latestVersion)
+    public static string? ExtractExactSha256ForAsset(string sumsText, string targetFileName)
+    {
+        if (string.IsNullOrWhiteSpace(sumsText) || string.IsNullOrWhiteSpace(targetFileName)) return null;
+        string cleanTarget = Path.GetFileName(targetFileName);
+        foreach (string line in sumsText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = line.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2 || parts[0].Length != 64) continue;
+            string listedFile = Path.GetFileName(parts[^1].TrimStart('*', '.', '/'));
+            if (string.Equals(listedFile, cleanTarget, StringComparison.OrdinalIgnoreCase))
+                return parts[0].ToLowerInvariant();
+        }
+        return null;
+    }
+
+    public static async Task<(bool Success, string Message)> DownloadAndLaunchInstallerAsync(
+        string installerUrl, string latestVersion, string? sumsUrl = null, string? assetName = null)
     {
         try
         {
-            string safeVer = Path.GetFileName(latestVersion);
-            string destPath = Path.Combine(Path.GetTempPath(), $"RinKey_Setup_{safeVer}.exe");
-            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(3));
+            string defaultName = Environment.Is64BitProcess
+                ? $"RinKey_Setup_{latestVersion}.exe"
+                : $"RinKey_Setup_{latestVersion}_x86.exe";
+            string rawName = string.IsNullOrWhiteSpace(assetName)
+                ? (Uri.TryCreate(installerUrl, UriKind.Absolute, out var u) && !string.IsNullOrWhiteSpace(Path.GetFileName(u.LocalPath))
+                    ? Path.GetFileName(u.LocalPath)
+                    : defaultName)
+                : assetName;
+            string fileName = Path.GetFileName(rawName);
+            if (string.IsNullOrWhiteSpace(fileName) || !fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                fileName = Path.GetFileName(defaultName);
 
-            using var resp = await SharedHttpClient.GetAsync(installerUrl, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-            resp.EnsureSuccessStatusCode();
-
-            await using (var fs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            string destPath = Path.Combine(Path.GetTempPath(), fileName);
+            string? expectedSha256 = null;
+            if (!string.IsNullOrWhiteSpace(sumsUrl))
             {
-                await resp.Content.CopyToAsync(fs, cts.Token);
+                using var sReq = new HttpRequestMessage(HttpMethod.Get, sumsUrl);
+                sReq.Headers.UserAgent.ParseAdd($"RinKey/{CurrentVersion}");
+                using var sResp = await SharedHttpClient.SendAsync(sReq);
+                if (!sResp.IsSuccessStatusCode)
+                    return (false, $"Không tải được tệp xác minh SHA256SUMS.txt (HTTP {(int)sResp.StatusCode}). Đã hủy cập nhật tự động để đảm bảo an toàn!");
+
+                string sumsText = await sResp.Content.ReadAsStringAsync();
+                expectedSha256 = ExtractExactSha256ForAsset(sumsText, fileName);
+                if (string.IsNullOrEmpty(expectedSha256))
+                    return (false, $"Không tìm thấy mã băm SHA-256 cho '{fileName}' trong SHA256SUMS.txt. Đã hủy cài đặt!");
             }
 
-            Process.Start(new ProcessStartInfo
+            using var req = new HttpRequestMessage(HttpMethod.Get, installerUrl);
+            req.Headers.UserAgent.ParseAdd($"RinKey/{CurrentVersion}");
+            using var resp = await DownloadHttpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+            resp.EnsureSuccessStatusCode();
+            await using (var fs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                await resp.Content.CopyToAsync(fs);
+
+            if (!string.IsNullOrEmpty(expectedSha256))
             {
-                FileName = destPath,
-                UseShellExecute = true
-            });
-            return (true, $"Đang khởi chạy bộ cài đặt RinKey v{latestVersion}...");
+                await using var checkStream = File.OpenRead(destPath);
+                byte[] hashBytes = await SHA256.HashDataAsync(checkStream);
+                string actualSha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
+                if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(destPath); } catch { }
+                    return (false, "Cảnh báo bảo mật: mã băm SHA-256 của bộ cài đặt không khớp. Đã hủy cài đặt!");
+                }
+            }
+            Process.Start(new ProcessStartInfo { FileName = destPath, UseShellExecute = true });
+            string verifiedNote = !string.IsNullOrEmpty(expectedSha256) ? " (đã xác minh SHA-256 ✓)" : "";
+            return (true, $"Đang khởi chạy bộ cài đặt RinKey v{latestVersion}{verifiedNote}...");
         }
-        catch (Exception ex)
-        {
-            return (false, $"Tải bộ cài đặt thất bại: {ex.Message}");
-        }
+        catch (Exception ex) { return (false, $"Tải bộ cài đặt thất bại: {ex.Message}"); }
     }
 }

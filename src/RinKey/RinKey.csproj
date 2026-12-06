@@ -14,7 +14,7 @@
     <!-- Single Source of Truth: Automatically reads root VERSION file unless overridden by -p:Version=... -->
     <RinKeyVersionFile>$(MSBuildThisFileDirectory)..\..\VERSION</RinKeyVersionFile>
     <Version Condition="'$(Version)' == '' and Exists('$(RinKeyVersionFile)')">$([System.IO.File]::ReadAllText('$(RinKeyVersionFile)').Trim())</Version>
-    <Version Condition="'$(Version)' == ''">2.6.0</Version>
+    <Version Condition="'$(Version)' == ''">2.8.0</Version>
     <VersionPrefix>$(Version)</VersionPrefix>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -27,7 +27,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

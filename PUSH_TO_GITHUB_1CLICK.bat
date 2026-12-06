@@ -15,7 +15,7 @@ if not exist "%~dp0src\RinKey\RinKey.csproj" (
     )
 )
 
-set "CUR_VER=2.6.0"
+set "CUR_VER=2.8.0"
 if exist "VERSION" set /p CUR_VER=<"VERSION"
 title Cap Nhat Version va Day RinKey len GitHub (RinPT95)
 
@@ -29,7 +29,7 @@ echo ===========================================================================
 echo.
 
 where git >nul 2>nul
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo [THONG BAO] May chua cai Git. Dang cai dat Git tu dong qua winget...
     winget install -e --id Git.Git --source winget --accept-source-agreements --accept-package-agreements
     popd
@@ -53,8 +53,14 @@ if "%BUMP_CHOICE%"=="4" set "BUMP_MODE=major"
 
 echo.
 echo [1/4] Dang dong bo VERSION tren toan bo du an ^(Windows, macOS, README, Plist^)...
+set "NEW_VER="
 for /f "delims=" %%v in ('powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\sync_version.ps1" -Mode %BUMP_MODE%') do set "NEW_VER=%%v"
-if "%NEW_VER%"=="" set "NEW_VER=%CUR_VER%"
+if "%NEW_VER%"=="" (
+    echo [LOI] Khong the dong bo phien ban qua scripts\sync_version.ps1!
+    popd
+    pause
+    exit /b 1
+)
 echo       -^> Phien ban dong bo: v%NEW_VER%
 
 set "REPO_URL="
@@ -73,8 +79,8 @@ git remote add origin "%REPO_URL%"
 
 git add -A
 git diff --cached --quiet
-if %errorlevel% neq 0 (
-    git commit -m "Release RinKey v%NEW_VER% - Zero-Lag Performance Optimization, Core Phonology Fixes & Fluent 2 UI Redesign"
+if errorlevel 1 (
+    git commit -m "Release RinKey v%NEW_VER% - Full Zero-Lag Vietnamese IME, RTF Converter, Font Manager & 201 Phrase Dictionary"
 ) else (
     echo       Khong co thay doi moi can commit, tiep tuc day len GitHub...
 )

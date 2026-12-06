@@ -316,8 +316,32 @@ public static class NativeMethods
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint GetRawInputData(IntPtr hRawInput, uint uiCommand, out RAWINPUT_MOUSE pData, ref uint pcbSize, uint cbSizeHeader);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern uint GetRawInputData(IntPtr hRawInput, uint uiCommand, [Out] byte[]? pData, ref uint pcbSize, uint cbSizeHeader);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+
     public static readonly uint RawInputHeaderSize = (uint)Marshal.SizeOf<RAWINPUTHEADER>();
     public static readonly uint RawInputMouseStructSize = (uint)Marshal.SizeOf<RAWINPUT_MOUSE>();
+    private static readonly int RawMousePayloadOffset = (!Environment.Is64BitProcess && Environment.Is64BitOperatingSystem)
+        ? 24
+        : (int)RawInputHeaderSize;
+    [ThreadStatic] private static byte[]? _rawMouseBuf;
+
+    /// <summary>WOW64-safe Raw Input reader: works identically on 64-bit Windows (x64 &amp; WOW64 x86) and 32-bit Windows.</summary>
+    public static bool TryReadRawMouseButtonFlags(IntPtr hRawInput, out ushort buttonFlags)
+    {
+        buttonFlags = 0;
+        byte[] buf = _rawMouseBuf ??= new byte[64];
+        uint size = (uint)buf.Length;
+        uint res = GetRawInputData(hRawInput, RID_INPUT, buf, ref size, RawInputHeaderSize);
+        if (res == uint.MaxValue || size < RawMousePayloadOffset + 6) return false;
+        if (BitConverter.ToUInt32(buf, 0) != RIM_TYPEMOUSE) return false;
+        buttonFlags = BitConverter.ToUInt16(buf, RawMousePayloadOffset + 4);
+        return true;
+    }
 
     public static readonly IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
     public const uint MSGFLT_ALLOW = 1;
@@ -602,30 +626,128 @@ public static class NativeMethods
         return len > 0 ? sb.ToString() : string.Empty;
     }
 
-    public static bool TryGetCaretScreenPosition(out POINT pt)
+    [DllImport("user32.dll")]
+    public static extern uint GetClipboardSequenceNumber();
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    public static bool IsWindowBorderlessFullscreen(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        try
+        {
+            const int WS_CAPTION = 0x00C00000;
+            const int WS_CHILD = 0x40000000;
+            int style = GetWindowLong(hwnd, GWL_STYLE);
+            if ((style & WS_CHILD) != 0) return false;
+            // Require NO caption bar (maximized normal apps still keep WS_CAPTION unless truly borderless fullscreen)
+            if ((style & WS_CAPTION) != 0) return false;
+
+            if (!GetWindowRect(hwnd, out var wr)) return false;
+            IntPtr mon = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+            if (mon == IntPtr.Zero) return false;
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (!GetMonitorInfo(mon, ref mi)) return false;
+
+            return wr.Left == mi.rcMonitor.Left &&
+                   wr.Top == mi.rcMonitor.Top &&
+                   wr.Right == mi.rcMonitor.Right &&
+                   wr.Bottom == mi.rcMonitor.Bottom;
+        }
+        catch { return false; }
+    }
+
+    public static bool TryGetCaretScreenPosition(out POINT pt, bool allowWindowFallback = false)
     {
         pt = new POINT();
         IntPtr fg = GetForegroundWindow();
         if (fg == IntPtr.Zero) return false;
         uint tid = GetWindowThreadProcessId(fg, out _);
         var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
-        if (GetGUIThreadInfo(tid, ref info) && info.hwndCaret != IntPtr.Zero)
+        if (GetGUIThreadInfo(tid, ref info) && info.hwndCaret != IntPtr.Zero &&
+            (info.rcCaret.Right > info.rcCaret.Left || info.rcCaret.Bottom > info.rcCaret.Top))
         {
             pt.X = info.rcCaret.Left;
             pt.Y = info.rcCaret.Bottom + 4;
-            return ClientToScreen(info.hwndCaret, ref pt);
+            if (ClientToScreen(info.hwndCaret, ref pt)) return true;
         }
-        return GetCursorPos(out pt);
+        if (!allowWindowFallback) return false;
+
+        IntPtr refWnd = info.hwndFocus != IntPtr.Zero ? info.hwndFocus : fg;
+        if (GetWindowRect(refWnd, out var wrc) && wrc.Right > wrc.Left && wrc.Bottom > wrc.Top)
+        {
+            pt.X = wrc.Left + 84;
+            pt.Y = Math.Max(wrc.Top + 12, wrc.Bottom - 44);
+            return true;
+        }
+        return false;
     }
 
     private static readonly int InputStructSize = Marshal.SizeOf<INPUT>();
     private static readonly ushort BackspaceScanCode = (ushort)MapVirtualKey(0x08, 0);
     private static readonly object SendBufferLock = new();
-    private static readonly INPUT[] ReusableSendBuffer = new INPUT[256];
+    private static readonly INPUT[] ReusableSendBuffer = new INPUT[288];
+
+    private static int AppendModifierReleaseIfNeeded(INPUT[] inputs, int idx, bool alsoReleaseShift, out ushort restoreMod1, out ushort restoreMod2)
+    {
+        restoreMod1 = 0;
+        restoreMod2 = 0;
+
+        bool lCtrl = (GetAsyncKeyState(0xA2) & 0x8000) != 0;
+        bool rCtrl = (GetAsyncKeyState(0xA3) & 0x8000) != 0;
+        bool gCtrl = (GetAsyncKeyState(0x11) & 0x8000) != 0;
+        bool lAlt  = (GetAsyncKeyState(0xA4) & 0x8000) != 0;
+        bool rAlt  = (GetAsyncKeyState(0xA5) & 0x8000) != 0;
+        bool gAlt  = (GetAsyncKeyState(0x12) & 0x8000) != 0;
+        bool lShf  = (GetAsyncKeyState(0xA0) & 0x8000) != 0;
+        bool rShf  = (GetAsyncKeyState(0xA1) & 0x8000) != 0;
+        bool gShf  = (GetAsyncKeyState(0x10) & 0x8000) != 0;
+
+        if (lCtrl || rCtrl || gCtrl)
+        {
+            if (lCtrl) { inputs[idx++] = CreateVkInput(0xA2, true); restoreMod1 = 0xA2; }
+            if (rCtrl) { inputs[idx++] = CreateVkInput(0xA3, true); if (restoreMod1 == 0) restoreMod1 = 0xA3; }
+            inputs[idx++] = CreateVkInput(0x11, true);
+        }
+
+        if (lAlt || rAlt || gAlt)
+        {
+            // Release Alt cleanly (and tap Ctrl if needed so menu bar never activates; NEVER re-press Alt!)
+            if (lAlt) inputs[idx++] = CreateVkInput(0xA4, true);
+            if (rAlt) inputs[idx++] = CreateVkInput(0xA5, true);
+            inputs[idx++] = CreateVkInput(0x12, true);
+        }
+
+        if ((alsoReleaseShift || lCtrl || rCtrl || gCtrl || lAlt || rAlt || gAlt) && (lShf || rShf || gShf))
+        {
+            if (lShf) { inputs[idx++] = CreateVkInput(0xA0, true); restoreMod2 = 0xA0; }
+            if (rShf) { inputs[idx++] = CreateVkInput(0xA1, true); if (restoreMod2 == 0) restoreMod2 = 0xA1; }
+            inputs[idx++] = CreateVkInput(0x10, true);
+        }
+
+        return idx;
+    }
 
     /// <summary>
-    /// ZERO-ALLOCATION ATOMIC REPLACEMENT: Combines optional inline-autocomplete selection clearer ('\u202F'),
-    /// ALL Backspaces, and Unicode text into a SINGLE kernel SendInput() batch (zero GC churn, zero flicker!).
+    /// ZERO-ALLOCATION ATOMIC REPLACEMENT: Neutralizes held Ctrl/Alt/Shift modifiers so VK_BACK NEVER turns into
+    /// Ctrl+Backspace (delete whole word!) or Alt+Backspace (Undo!), combines optional inline-autocomplete clearer,
+    /// ALL Backspaces, and Unicode text into a SINGLE kernel SendInput() batch.
     /// </summary>
     public static void SendAtomicReplacement(
         int backspaces,
@@ -638,17 +760,21 @@ public static class NativeMethods
 
         bool injectClearChar = clearAutocompleteSelection && backspaces > 0 && !useScanCode;
         int effectiveBackspaces = injectClearChar ? backspaces + 1 : backspaces;
-        int maxInputs = (injectClearChar ? 2 : 0) + (effectiveBackspaces > 0 ? effectiveBackspaces * 2 : 0) + textLen * 4;
+        int maxInputs = 16 + (injectClearChar ? 2 : 0) + (effectiveBackspaces > 0 ? effectiveBackspaces * 2 : 0) + textLen * 4;
 
         lock (SendBufferLock)
         {
             INPUT[] inputs = maxInputs <= ReusableSendBuffer.Length ? ReusableSendBuffer : new INPUT[maxInputs];
             int idx = 0;
 
+            ushort restoreCtrl = 0, restoreShift = 0;
+            if (effectiveBackspaces > 0)
+            {
+                idx = AppendModifierReleaseIfNeeded(inputs, idx, alsoReleaseShift: false, out restoreCtrl, out restoreShift);
+            }
+
             if (injectClearChar)
             {
-                // Sacrificial U+202F overwrites any highlighted Chromium Omnibox / Excel inline autocomplete
-                // without submitting URLs, then effectiveBackspaces (= backspaces + 1) removes U+202F + target letters!
                 inputs[idx++] = CreateUnicodeInput('\u202F', false);
                 inputs[idx++] = CreateUnicodeInput('\u202F', true);
             }
@@ -680,6 +806,11 @@ public static class NativeMethods
                 }
             }
 
+            if (restoreCtrl != 0 && (GetAsyncKeyState(restoreCtrl) & 0x8000) != 0)
+                inputs[idx++] = CreateVkInput(restoreCtrl, false);
+            if (restoreShift != 0 && (GetAsyncKeyState(restoreShift) & 0x8000) != 0)
+                inputs[idx++] = CreateVkInput(restoreShift, false);
+
             if (idx > 0)
             {
                 SendInput((uint)idx, inputs, InputStructSize);
@@ -688,17 +819,18 @@ public static class NativeMethods
     }
 
     /// <summary>
-    /// Sends all Backspaces + Ctrl+V in ONE atomic SendInput batch after Clipboard is already set (zero CAD flicker!).
+    /// Sends all Backspaces + clean Ctrl+V (with Shift/Alt released so Word NEVER sees Ctrl+Shift+V plain paste!)
+    /// in ONE atomic SendInput batch after Clipboard is already set.
     /// </summary>
     public static void SendAtomicBackspaceAndCtrlV(int backspaces, bool includeCtrlV)
     {
-        int maxInputs = Math.Max(0, backspaces) * 2 + (includeCtrlV ? 4 : 0);
-        if (maxInputs <= 0) return;
+        int maxInputs = 16 + Math.Max(0, backspaces) * 2 + (includeCtrlV ? 4 : 0);
+        if (backspaces <= 0 && !includeCtrlV) return;
 
         lock (SendBufferLock)
         {
             INPUT[] inputs = maxInputs <= ReusableSendBuffer.Length ? ReusableSendBuffer : new INPUT[maxInputs];
-            int idx = 0;
+            int idx = AppendModifierReleaseIfNeeded(inputs, 0, alsoReleaseShift: true, out _, out _);
 
             for (int i = 0; i < backspaces; i++)
             {
@@ -708,13 +840,16 @@ public static class NativeMethods
 
             if (includeCtrlV)
             {
-                inputs[idx++] = CreateVkInput(0x11, false);
+                inputs[idx++] = CreateVkInput(0xA2, false);
                 inputs[idx++] = CreateVkInput(0x56, false);
                 inputs[idx++] = CreateVkInput(0x56, true);
-                inputs[idx++] = CreateVkInput(0x11, true);
+                inputs[idx++] = CreateVkInput(0xA2, true);
             }
 
-            SendInput((uint)idx, inputs, InputStructSize);
+            if (idx > 0)
+            {
+                SendInput((uint)idx, inputs, InputStructSize);
+            }
         }
     }
 
@@ -798,5 +933,81 @@ public static class NativeMethods
                 }
             }
         };
+    }
+
+    public const int GWL_STYLE = -16;
+    public const int ES_PASSWORD = 0x0020;
+    public const uint EM_GETPASSWORDCHAR = 0x00D2;
+    public const uint WM_FONTCHANGE = 0x001D;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern int AddFontResource(string lpszFilename);
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool RemoveFontResource(string lpFileName);
+
+    [DllImport("ole32.dll", CharSet = CharSet.Unicode)]
+    private static extern int CLSIDFromProgID(string lpszProgID, out Guid pclsid);
+
+    [DllImport("oleaut32.dll")]
+    private static extern int GetActiveObject(ref Guid rclsid, IntPtr pvReserved, [MarshalAs(UnmanagedType.IUnknown)] out object? ppunk);
+
+    public static object? TryGetActiveComObject(string progId)
+    {
+        try
+        {
+            if (CLSIDFromProgID(progId, out Guid clsid) != 0) return null;
+            if (GetActiveObject(ref clsid, IntPtr.Zero, out object? obj) != 0) return null;
+            return obj;
+        }
+        catch { return null; }
+    }
+
+    public static void BroadcastFontChange()
+    {
+        try { SendMessageTimeout(HWND_BROADCAST, WM_FONTCHANGE, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 200, out _); }
+        catch { }
+    }
+
+    public static bool IsWin32PasswordControl(IntPtr fgHwnd, out IntPtr focusedHwnd)
+    {
+        focusedHwnd = IntPtr.Zero;
+        if (fgHwnd == IntPtr.Zero) return false;
+        try
+        {
+            uint tid = GetWindowThreadProcessId(fgHwnd, out _);
+            var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+            if (!GetGUIThreadInfo(tid, ref info) || info.hwndFocus == IntPtr.Zero) return false;
+            focusedHwnd = info.hwndFocus;
+
+            string cls = GetWindowClass(focusedHwnd);
+            bool isEditLike = cls.Equals("Edit", StringComparison.OrdinalIgnoreCase) ||
+                              cls.Contains("RichEdit", StringComparison.OrdinalIgnoreCase) ||
+                              cls.Contains("TextBox", StringComparison.OrdinalIgnoreCase);
+            if (!isEditLike) return false;
+
+            int style = GetWindowLong(focusedHwnd, GWL_STYLE);
+            if ((style & ES_PASSWORD) != 0) return true;
+
+            IntPtr ok = SendMessageTimeout(focusedHwnd, EM_GETPASSWORDCHAR, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 5, out IntPtr pwdChar);
+            return ok != IntPtr.Zero && pwdChar != IntPtr.Zero;
+        }
+        catch { return false; }
+    }
+
+    public static void SendCleanCtrlC()
+    {
+        lock (SendBufferLock)
+        {
+            int idx = AppendModifierReleaseIfNeeded(ReusableSendBuffer, 0, alsoReleaseShift: true, out _, out _);
+            ReusableSendBuffer[idx++] = CreateVkInput(0xA2, false);
+            ReusableSendBuffer[idx++] = CreateVkInput(0x43, false);
+            ReusableSendBuffer[idx++] = CreateVkInput(0x43, true);
+            ReusableSendBuffer[idx++] = CreateVkInput(0xA2, true);
+            SendInput((uint)idx, ReusableSendBuffer, InputStructSize);
+        }
     }
 }

@@ -3,12 +3,12 @@ chcp 65001 >nul
 setlocal
 pushd "%~dp0"
 
-set "APP_VER=2.6.0"
+set "APP_VER=2.8.0"
 if exist "%~dp0VERSION" set /p APP_VER=<"%~dp0VERSION"
 title Dong Goi Bo Cai Dat RinKey_Setup_%APP_VER%.exe
 
 echo ============================================================
-echo   RinKey v%APP_VER% - Dong goi Bo cai dat RinKey_Setup_%APP_VER%.exe
+echo   RinKey v%APP_VER% - Dong goi Bo cai dat RinKey_Setup_%APP_VER% ^(x64 + x86^)
 echo ============================================================
 echo.
 
@@ -20,7 +20,7 @@ if not exist "%~dp0build_portable.bat" (
 )
 
 call "%~dp0build_portable.bat" --nopause
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     popd
     if /I not "%~1"=="--nopause" pause
     exit /b 1
@@ -33,22 +33,32 @@ if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Se
 if "%ISCC%"=="" (
     echo.
     echo [THONG BAO] Khong tim thay Inno Setup 6 ^(ISCC.exe^).
-    echo File Portable da san sang tai: publish\win-x64\RinKey.exe
+    echo File Portable da san sang tai: publish\win-x64\RinKey.exe va publish\win-x86\RinKey.exe
     popd
     if /I not "%~1"=="--nopause" pause
     exit /b 0
 )
 
 echo.
-echo [2/2] Dang dong goi Bo cai dat Windows Installer v%APP_VER%...
-"%ISCC%" "/DMyAppVersion=%APP_VER%" "%~dp0installer\RinKey_Setup.iss"
+echo [2/2] Dang dong goi Bo cai dat Windows Installer v%APP_VER% ^(x64 ^& x86^)...
+"%ISCC%" "/DMyAppVersion=%APP_VER%" "/DMyAppArch=x64" "%~dp0installer\RinKey_Setup.iss"
+if errorlevel 1 goto :ISS_FAIL
+"%ISCC%" "/DMyAppVersion=%APP_VER%" "/DMyAppArch=x86" "%~dp0installer\RinKey_Setup.iss"
+if errorlevel 1 goto :ISS_FAIL
 
-if %errorlevel% equ 0 (
-    echo.
-    echo [THANH CONG] Bo cai dat da san sang tai: dist\RinKey_Setup_%APP_VER%.exe
-) else (
-    echo [LOI] Qua trinh dong goi Inno Setup gap su co!
-)
+echo.
+echo [THANH CONG] Bo cai dat da san sang tai:
+echo   - dist\RinKey_Setup_%APP_VER%.exe
+echo   - dist\RinKey_Setup_%APP_VER%_x86.exe
+goto :END
+
+:ISS_FAIL
+echo [LOI] Qua trinh dong goi Inno Setup gap su co!
+popd
+if /I not "%~1"=="--nopause" pause
+exit /b 1
+
+:END
 popd
 if /I not "%~1"=="--nopause" pause
 endlocal

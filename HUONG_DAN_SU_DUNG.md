@@ -1,169 +1,122 @@
-# Hướng dẫn sử dụng RinKey v2.6.0
+# Hướng dẫn sử dụng toàn diện RinKey v2.8.0
 
-RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở cho **Windows 10/11 (64-bit)** và **macOS 10.15+ (Intel & Apple Silicon)**.
-
----
-
-## 1. Cài đặt
-
-### Windows
-- **Bộ cài đặt** `RinKey_Setup_2.6.0.exe`: chạy và bấm *Next* đến hết. Bộ cài tự đóng bản RinKey cũ đang chạy (kể cả khi đang chạy quyền Admin) rồi thay thế.
-- **Bản Portable** `RinKey_Portable_2.6.0_win-x64.zip`: giải nén ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy `RinKey.exe`. Không cần cài .NET.
-- Nếu Windows SmartScreen cảnh báo, bấm **More info → Run anyway** (phần mềm mã nguồn mở chưa ký số thương mại).
-
-### macOS
-1. Mở `RinKey_macOS_Universal_2.6.0.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
-2. Nếu macOS báo chưa xác minh nhà phát triển: chuột phải vào `RinKey.app` → **Open**, hoặc chạy trong Terminal:
-   ```bash
-   xattr -cr /Applications/RinKey.app
-   ```
-3. Mở RinKey → bấm **Cấp quyền Trợ năng** → bật công tắc **RinKey** trong *System Settings → Privacy & Security → Accessibility*. RinKey tự kích hoạt ngay sau khi bật quyền, không cần mở lại.
-
-### Nâng cấp từ bản cũ
-Cài đè trực tiếp. Cấu hình cũ được giữ nguyên:
-- Windows: `%AppData%\RinKey\settings.json` (có bản sao lưu tự động `settings.json.bak`).
-- macOS: lưu trong `UserDefaults` của ứng dụng.
+RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở dành cho **Windows 10/11 (hỗ trợ cả 64-bit và 32-bit)** và **macOS 10.15+ (Intel & Apple Silicon M1–M4)**, kết hợp hiệu năng gõ phím Zero-Lag với bộ công cụ xử lý văn bản, chính tả cụm từ, chuyển mã RTF và quản lý font hằng ngày.
 
 ---
 
-## 2. Biểu tượng trạng thái
+## 1. Cài đặt & Chạy Portable
 
-| Biểu tượng | Ý nghĩa |
-|---|---|
-| **V** nền xanh lá (`#16A34A`) | Đang gõ **Tiếng Việt** |
-| **E** nền đỏ (`#DC2626`) | Đang gõ **Tiếng Anh** |
+### Windows (64-bit & 32-bit)
+- **Bản Portable (Không cần cài đặt)**: Giải nén `RinKey_Portable_2.8.0_win-x64.zip` (hoặc `win-x86.zip` cho Windows 32-bit) ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy ngay tệp `RinKey.exe` duy nhất (đã đóng gói tự thân Self-Contained, không cần cài thêm .NET).
+- **Bộ cài đặt tự động**: Chạy `RinKey_Setup_2.8.0.exe` (64-bit) hoặc `RinKey_Setup_2.8.0_x86.exe` (32-bit). Trình cài đặt sẽ tự động đóng phiên bản cũ đang chạy (kể cả khi đang chạy quyền Administrator) và nâng cấp mượt mà.
+- Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
-- **Windows**: biểu tượng nằm ở khay hệ thống (góc phải thanh Taskbar). **Bấm 1 lần** để chuyển V ↔ E, **nháy đúp** để mở cửa sổ cài đặt, **chuột phải** để mở menu nhanh (kiểu gõ, bảng mã, thoát...).
-- **macOS**: biểu tượng nằm trên thanh Menu Bar. Bấm vào để mở menu.
-
----
-
-## 3. Gõ Tiếng Việt
-
-### Telex (mặc định)
-
-| Phím | Kết quả | Ví dụ |
-|---|---|---|
-| `aa` `ee` `oo` | â ê ô | `vieet` → viêt |
-| `aw` `ow` `uw` | ă ơ ư | `tuw` → tư |
-| `w` đứng riêng | ư | `w` → ư |
-| `[` / `]` | ơ / ư | `t[s` → tớ, `n][cs` → nước |
-| `dd` | đ | `ddi` → đi |
-| `s` `f` `r` `x` `j` | sắc, huyền, hỏi, ngã, nặng | `vieetj` → việt |
-| `z` | xoá dấu | `bans` + `z` → ban |
-
-**Gõ dấu tự do ở cuối từ** (bật *Đặt dấu tự do* trong tab Gõ phím):
-`suawr` → sửa · `nuwocs` → nước · `dduwocj` → được · `nguwoif` → người · `trwongf` → trường · `giwx` → giữ · `giwongf` → giường.
-
-**Gõ đúp để lấy lại ký tự gốc**: `ww` → w · `aaa` → aa · `ddd` → dd · `ass` → as · `[[` → [ · `]]` → ].
-
-### VNI
-Số `1`–`5` là dấu (sắc, huyền, hỏi, ngã, nặng), `6` là mũ (â ê ô), `7` là móc (ơ ư), `8` là trăng (ă), `9` là đ. Ví dụ: `duong729` → đường, `sua73` → sửa.
-
-### VIQR
-`'` sắc, `` ` `` huyền, `?` hỏi, `~` ngã, `.` nặng, `^` mũ, `+` móc, `(` trăng, `dd` đ. Ví dụ: `Vie^.t` → Việt, `a(` → ă.
-
-### Tính năng thông minh
-- **Kiểm tra chính tả**: không bỏ dấu nhầm vào tiếng Anh và code. Khi bấm Space/Tab/Enter, từ không hợp lệ tiếng Việt được tự trả về đúng phím đã gõ (`win`, `law`, `teams`, `coins`...).
-- **Bảo vệ code**: `arr[0]`, `list[i]` giữ nguyên dấu ngoặc vuông.
-- **Bỏ dấu cho từ đã gõ trước đó**: đưa con trỏ (chuột, phím mũi tên hoặc Backspace) về ngay sau một từ cũ rồi gõ phím dấu để thêm/đổi dấu.
-- **Đặt dấu kiểu mới / kiểu cũ**: `hoà`, `thuỷ` (mới) hoặc `hòa`, `thủy` (cũ).
+### macOS Universal
+1. Mở `RinKey_macOS_Universal_2.8.0.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
+2. Nếu macOS báo chưa xác minh nhà phát triển: chuột phải vào `RinKey.app` → **Open**, hoặc chạy trong Terminal: `xattr -cr /Applications/RinKey.app`.
+3. Mở RinKey → bấm **Cấp quyền Trợ năng** → bật công tắc **RinKey** trong *System Settings → Privacy & Security → Accessibility*.
 
 ---
 
-## 4. Phím tắt (Windows — mặc định)
+## 2. Biểu tượng khay hệ thống & Menu nhanh
 
-| Phím tắt | Chức năng |
-|---|---|
-| `Ctrl + Shift` | Chuyển nhanh Tiếng Việt ↔ Tiếng Anh |
-| `Ctrl + Space` | Trả từ đang gõ về đúng chuỗi phím gốc |
-| `Shift + Alt` | Đổi cơ chế gõ (Hook ↔ IME) |
-| `Ctrl + Shift + Alt + F1` | Bật Tiếng Việt |
-| `Ctrl + Shift + Alt + F2` | Bật Tiếng Anh |
-| `Ctrl + Shift + Alt + F3` | Chuyển nhanh bảng mã Unicode |
-| `Ctrl + Shift + Alt + F4` | Chuyển nhanh bảng mã phụ (mặc định TCVN3) |
-| `Ctrl + Shift + Alt + F5` | Mở cửa sổ cài đặt |
-| `Ctrl + Shift + Alt + F6` | Mở công cụ Chuyển mã |
-| `Ctrl + Shift + Alt + F7` | Chuyển mã nội dung Clipboard |
-| `Ctrl + Shift + Alt + F8` | Mở bảng Gõ tắt |
-| `Ctrl + Shift + Alt + F9` | Bật/tắt Gõ tắt |
-| `Ctrl + Shift + Alt + F11` | Bật/tắt chế độ ứng dụng đặc biệt |
-| `Ctrl + Shift + Alt + F12` / `Space` | Khởi động lại bộ gõ (khi bị kẹt phím) |
-
-Tất cả phím tắt đều đổi được trong tab **Phím tắt**. Trong game hoặc ứng dụng thuộc danh sách *Loại trừ*, `Ctrl + Shift` bị khoá để không bật nhầm Tiếng Việt khi chơi.
-
-**macOS**: chọn phím chuyển V ↔ E trong tab *Phím tắt & Hệ thống* (`Control + Shift`, `Option + Z`, `Control + Space`, `Command + Shift`). Nhấn `Esc` để trả từ đang gõ về phím gốc.
+- **Chế độ Tiếng Việt (`V`)**: Tùy chọn 3 màu sắc nét trong tab *Hệ thống*: **Xanh lá (`#16A34A`)**, **Xanh dương (`#2563EB`)** hoặc **Đỏ (`#DC2626`)**.
+- **Chế độ Tiếng Anh (`E`)**: Tự động đổi màu tương phản và phát âm báo trầm riêng biệt (có thể bật/tắt âm thanh).
+- **Thao tác chuột trên Windows**:
+  - **Bấm chuột trái 1 lần**: Chuyển nhanh `V ↔ E`.
+  - **Nháy đúp chuột trái**: Mở cửa sổ bảng điều khiển chính.
+  - **Bấm chuột phải**: Mở bảng điều khiển nổi (Tray Flyout) truy cập nhanh Kiểu gõ, Bảng mã, CAD, Từ điển 201 cụm từ, Gõ tắt từ xa và Quản lý Font.
 
 ---
 
-## 5. Các tab trong cửa sổ cài đặt (Windows)
+## 3. Gõ Tiếng Việt linh hoạt & Khôi phục dấu E → V
 
-| Tab | Dùng để |
-|---|---|
-| ⌨ **Gõ phím** | Chọn kiểu gõ, bảng mã, bật/tắt chính tả, dấu tự do, dấu kiểu mới, tự viết hoa đầu câu, sửa phím gõ riêng |
-| ⚡ **Phím tắt** | Đổi phím chuyển V/E và các phím chức năng F1–F12 |
-| 📝 **Gõ tắt** | Thêm/sửa/xoá từ viết tắt, tìm kiếm, bật/tắt từng mục, nạp/xuất file |
-| 🎯 **Ứng dụng** | Đặt quy tắc riêng cho từng phần mềm (tự tắt Tiếng Việt, dùng bảng mã riêng), tự nhớ V/E theo ứng dụng |
-| 📐 **CAD / MicroStation** | Cấu hình gõ trong AutoCAD, MicroStation (V7/SE/V8/V8i/CE) và phần mềm địa chính |
-| 🔄 **Chuyển mã** | Chuyển văn bản giữa Unicode, TCVN3, VNI... (giữ định dạng Word) |
-| ⚙ **Hệ thống** | Khởi động cùng Windows, âm thanh khi chuyển V/E, giao diện Sáng/Tối, ngôn ngữ, tự kiểm thử, kiểm tra cập nhật |
-| ⓘ **Thông tin** | Phiên bản, lịch sử cập nhật, liên hệ và Donate |
+### Các kiểu gõ hỗ trợ
+- **Telex (mặc định)**: `aa ee oo → â ê ô`, `aw ow uw → ă ơ ư`, `w → ư`, `dd → đ`, dấu `s f r x j` (sắc, huyền, hỏi, ngã, nặng), `z` xóa dấu, `[ ] → ơ ư` (có công tắc bật/tắt riêng, tự bảo vệ `arr[0]`, `list[i]`).
+- **VNI**: `1–5` là dấu thanh, `6` mũ (`â ê ô`), `7` móc (`ơ ư`), `8` trăng (`ă`), `9` gạch (`đ`).
+- **VIQR, Telex đơn giản 1/2, Telex + VNI**.
+- **Tự định nghĩa (Custom — 12 phím riêng biệt)**: Bấm nút **⚙** cạnh ô *Kiểu gõ* để gán phím riêng cho từng dấu thanh, xóa dấu, mũ `Â / Ê / Ô`, **Móc (`ơ / ư`)**, **Trăng (`ă`)** và **Chữ `đ`**.
 
-Nút **☀ / 🌙** trên thanh tiêu đề đổi nhanh giao diện Sáng/Tối. Cửa sổ có thể kéo giãn hoặc nháy đúp thanh tiêu đề để phóng to.
+### Bảo vệ tiếng Anh, danh sách ngoại lệ & Ô mật khẩu
+- Tự động khôi phục từ tiếng Anh khi nhấn `Space / Tab / Enter` (`win, with, law, teams, coins...`). Nếu muốn giữ nguyên các từ viết tắt riêng (ví dụ `ko, dc, sdt`), nhập vào ô **Danh sách ngoại lệ** trong tab *Gõ phím*.
+- **Tự động tắt Tiếng Việt trong ô mật khẩu**: RinKey tự phát hiện thuộc tính `ES_PASSWORD` / UIA Password để tạm ngừng xử lý dấu và không lưu bộ đệm khi đăng nhập.
 
----
-
-## 6. Gõ tắt (Macro)
-
-1. Mở tab **Gõ tắt**, bật **Cho phép gõ tắt**.
-2. Nhập *Từ viết tắt* (ví dụ `vn`) và *Nội dung* (ví dụ `Việt Nam`), bấm **Thêm**.
-3. Khi gõ `vn` rồi bấm Space, RinKey thay bằng `Việt Nam`.
-
-Chữ hoa được tự khớp: `vn` → Việt Nam, `Vn` → Việt Nam, `VN` → VIỆT NAM.
-Dùng **Nạp từ file...** / **Xuất ra file...** để sao lưu hoặc chuyển bảng gõ tắt sang máy khác.
+### Khôi phục dấu khi quên bật Tiếng Việt (`E → V`, mặc định `Alt + Z`)
+- Khi lỡ gõ tiếng Việt ở chế độ `E` (ví dụ `Tooi gox cumj.`), chỉ cần nhấn tổ hợp chuyển `E → V` (**Mặc định `Alt + Z`**):
+  - **Chế độ Từ vừa gõ**: Thay thế ngay lập tức từ trước con trỏ thành tiếng Việt có dấu.
+  - **Chế độ Cả câu**: Hiện hộp thoại xem trước cho phép bạn **sửa lại trực tiếp nội dung** rồi nhấn `Enter` để thay thế cả câu.
 
 ---
 
-## 7. Gõ trong AutoCAD / MicroStation
+## 4. Kiểm tra chính tả trực tiếp & Từ điển 201 cụm từ
 
-1. Mở tab **CAD / MicroStation**, bật chế độ CAD.
-2. Để **Tự động nhận diện**: RinKey đọc font đang dùng trong bản vẽ (`.Vn*` → TCVN3, `VNI-*` → VNI, Arial/Times → Unicode) và gõ đúng bảng mã.
-3. Với MicroStation V8 (2004 / XM), chọn chế độ **MicroStation V8 (Bản vẽ V8)** nếu cần.
-
-Chữ được đưa vào CAD bằng Clipboard theo một lần dán duy nhất nên không nháy chữ và không bị xoá kép.
-
----
-
-## 8. Chuyển mã văn bản
-
-**Cách nhanh (Clipboard):**
-1. Bôi đen và copy (`Ctrl + C`) đoạn văn bản cần chuyển.
-2. Nhấn `Ctrl + Shift + Alt + F7` (hoặc dùng nút trong tab Chuyển mã).
-3. Dán (`Ctrl + V`) vào nơi cần dùng.
-
-**Trong tab Chuyển mã:** chọn bảng mã *Nguồn* và *Đích* (nút ⇄ để đảo chiều), dán văn bản vào ô, bấm chuyển. Định dạng RTF của Word (font, màu, kiểu chữ) được giữ nguyên.
+- Khi đang gõ, RinKey tự động hiển thị đường gạch chân sóng đỏ dưới âm tiết sai cấu trúc tiếng Việt và gạch chân sóng vàng kèm gợi ý nổi khi phát hiện cụm 2–4 từ hay viết sai (ví dụ: *sắp sếp → sắp xếp, chín mùi → chín muồi, vô hình chung → vô hình trung, chuẩn đoán → chẩn đoán...*).
+- Nhấn **`Ctrl + Space`** để thay thế ngay cụm từ đúng (giữ nguyên chữ HOA/thường).
+- Có thể tắt riêng gạch chân trên **Word / Excel** nếu muốn dùng bộ kiểm tra sẵn có của Office.
+- Quản lý danh sách tại **Tab 📖 Từ điển 201 cụm** hoặc bấm nút **Cửa sổ Từ điển cụm từ** (dữ liệu lưu tại tệp văn bản `RinKey_ChinhTa2Tu.txt` chuẩn UTF-8).
 
 ---
 
-## 9. Xử lý sự cố
+## 5. Gõ tắt thông minh & Gõ tắt từ xa (`Ctrl + Shift + M`)
 
-| Hiện tượng | Cách xử lý |
-|---|---|
-| Không gõ được dấu trong một phần mềm chạy quyền Admin | Chạy RinKey bằng quyền Admin, hoặc bật *Khởi động cùng Windows* trong tab Hệ thống (tự chạy với quyền cao nhất qua Task Scheduler) |
-| Bị kẹt phím, gõ ra ký tự lạ | Nhấn `Ctrl + Shift + Alt + F12` để khởi động lại bộ gõ |
-| Thanh địa chỉ trình duyệt / Excel bị lặp chữ | Bật *Sửa lỗi gợi ý thanh địa chỉ Chrome / Edge / Brave / Firefox / Arc* trong tab Gõ phím |
-| Game bị bật Tiếng Việt khi bấm `Ctrl + Shift` | Thêm file `.exe` của game vào tab **Ứng dụng** với hành động *Tự tắt Tiếng Việt* |
-| macOS không gõ được dấu | Kiểm tra quyền Accessibility; nếu đã bật mà vẫn lỗi, tắt rồi bật lại công tắc RinKey hoặc bấm *Khởi động lại bộ lọc phím* |
-| Muốn kiểm tra bộ gõ hoạt động đúng | Bấm **Tự kiểm thử** trong tab Hệ thống (Windows 154 ca, macOS 130+ ca) |
-
-Nhật ký lỗi trên Windows: `%AppData%\RinKey\crash.log` (tự giới hạn 512 KB). Gửi file này khi báo lỗi tại https://github.com/RinPT95/RinKey/issues.
+- **Bảng gõ tắt (`RinKey_GoTat.txt`)**: Hỗ trợ văn bản nhiều dòng, tự động khớp kiểu chữ (`ko → không`, `Ko → Không`, `KO → KHÔNG`) và hỗ trợ cả chữ số, dấu gạch chéo hoặc ký hiệu (`k/c → kết cấu`, `m2 → m²`, `đ/c → địa chỉ`).
+- **Gõ tắt từ xa (`Ctrl + Shift + M`)**: Khi điều khiển máy khác qua **Remote Desktop (RDP), UltraViewer, AnyDesk, TeamViewer**, nhấn `Ctrl + Shift + M` để mở hộp nổi, gõ từ viết tắt (có gợi ý tức thì) rồi nhấn `Enter` — RinKey sẽ gửi văn bản qua Clipboard hoặc phím ổn định sang máy từ xa.
 
 ---
 
-## 10. Liên hệ & Ủng hộ
+## 6. Bộ phím tắt mặc định (Tùy biến tự do trong tab ⚡ Phím tắt)
 
-- Facebook: https://www.facebook.com/rinnpham.81/
-- GitHub: https://github.com/RinPT95/RinKey
-- Donate: **MB Bank** — STK `6696669669` — **Tiến Phạm**
+| Tổ hợp phím | Chức năng |
+| :--- | :--- |
+| **`Alt + Z`** | Chuyển nhanh Tiếng Việt (`V`) ↔ Tiếng Anh (`E`) & khôi phục dấu `E → V` |
+| **`Ctrl + Space`** | Áp dụng nhanh gợi ý sửa cụm từ 2–4 từ đang gạch chân |
+| **`Ctrl + Shift + Space`** | Phục hồi từ đang gõ về nguyên gốc các phím vừa bấm |
+| **`Ctrl + Shift + F9`** | Chuyển mã & đổi Font ngay tại chỗ cho vùng văn bản đang bôi đen |
+| **`Ctrl + Shift + M`** | Mở hộp Gõ tắt từ xa (Remote Shortcut) cho RDP / AnyDesk / UltraViewer |
+| **`Shift + Alt`** | Chuyển đổi cơ chế gõ `Hook ↔ IME` |
+| **`Ctrl + Shift + Alt + F1 / F2`** | Bật Tiếng Việt (`F1`) / Chuyển Tiếng Anh (`F2`) |
+| **`Ctrl + Shift + Alt + F3 / F4`** | Chuyển nhanh bảng mã Unicode (`F3`) / Bảng mã phụ (`F4`, mặc định TCVN3) |
+| **`Ctrl + Shift + Alt + F5 / F6`** | Mở Cài đặt (`F5`) / Mở Công cụ chuyển mã (`F6`) |
+| **`Ctrl + Shift + Alt + F7`** | Chuyển mã nhanh nội dung trong Clipboard |
+| **`Ctrl + Shift + Alt + F8 / F9`** | Mở Bảng gõ tắt (`F8`) / Bật tắt Gõ tắt (`F9`) |
+| **`Ctrl + Shift + Alt + F11`** | Bật / Tắt quy tắc ứng dụng đặc biệt |
+| **`Ctrl + Shift + Alt + F12`** | Làm mới (Reset) bộ lọc bàn phím ngay lập tức |
 
-Copyright © Tiến Phạm - Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai
+---
+
+## 7. Tự nhận diện Font Office / CAD & Công cụ Chuyển mã RTF
+
+- **AutoCAD, ZWCAD, MicroStation V7/SE/V8/V8i/CE & Microsoft Office**: Bật nhận diện Font tự động trong tab *📐 CAD / MicroStation* để RinKey tự đọc font đang đặt con trỏ (`.Vn* → TCVN3`, `VNI-* → VNI Windows`, `Times New Roman / Arial → Unicode`) và đổi bảng mã tương ứng.
+- **Chuyển mã giữ nguyên định dạng RTF & Tự đổi Font**:
+  1. Bôi đen đoạn văn bản trong Word (kể cả văn bản trộn lẫn nhiều font `.VnTime`, `VNI-Times`, `Arial`).
+  2. Nhấn **`Ctrl + Shift + F9`** để chuyển ngay tại chỗ (hoặc `Ctrl + C` rồi nhấn `Ctrl + Shift + Alt + F7`).
+  3. RinKey tự động nhận diện bảng mã theo từng vùng font `\fN` và từng từ, chuyển sang bảng mã đích, tự đổi tên font (`.VnTime → Times New Roman`) và giữ nguyên toàn bộ in đậm, nghiêng, màu chữ, bảng biểu!
+  4. Có thể bật thêm **Kết hợp Bỏ dấu Tiếng Việt** hoặc dùng các nút đổi `CHỮ HOA / chữ thường / Hoa đầu câu / Hoa Đầu Mỗi Từ`.
+
+---
+
+## 8. Trình quản lý Font chữ & Tải Google Fonts
+
+Trong tab **🔤 Quản lý Font**:
+- Tìm kiếm nhanh toàn bộ font đã cài trên Windows theo tên hoặc bảng mã (`Unicode`, `TCVN3`, `VNI`).
+- **Cài đặt hàng loạt** nhiều tệp `.ttf, .otf, .ttc` chỉ với 1 lần chọn; gỡ bỏ font an toàn (tự động khóa bảo vệ các font hệ thống thiết yếu của Windows như `Segoe UI, Arial, Times New Roman, Tahoma...`).
+- Chọn và tải trực tiếp **18 bộ Google Fonts tiếng Việt** (*Be Vietnam Pro, Inter, Roboto, Montserrat, Lora, Merriweather, JetBrains Mono...*) — mỗi tệp tải về đều được kiểm tra kép **mã băm `SHA-256`** và **giấy phép mã nguồn mở (`SIL OFL` / `Apache`)** trước khi cài đặt.
+
+---
+
+## 9. Quy tắc theo ứng dụng & Chế độ Game
+
+Trong tab **🎯 Ứng dụng**:
+- Bật **Tự nhớ trạng thái V/E theo từng ứng dụng** và **Chế độ Game toàn màn hình** (tự bỏ qua xử lý phím trong `~5 ns` khi chơi game toàn màn hình, không bao giờ kẹt phím đè `WASD`).
+- Dùng nút **🎯 Chọn cửa sổ** để thêm quy tắc riêng cho từng `.exe`: *Loại trừ (Tắt TV)*, *Luôn bật TV*, *Luôn dùng Tiếng Anh*, *Dùng bảng mã riêng*, *Dùng chế độ IME / Hook* hoặc **📋 Nhập qua Clipboard**.
+
+---
+
+## 10. Liên hệ, Lịch sử cập nhật & Ủng hộ tác giả
+
+- Xem đầy đủ lịch sử phát triển theo thứ tự **từ cũ tới mới (`v1.0.0 → v2.8.0`)** ngay trong tab **ⓘ Thông tin** hoặc tệp [`CHANGELOG.md`](CHANGELOG.md).
+- **Facebook tác giả**: https://www.facebook.com/rinnpham.81/
+- **Kho mã nguồn GitHub**: https://github.com/RinPT95/RinKey
+- **Donate ủng hộ Cafe ☕**: Ngân hàng **MB Bank** — Số tài khoản: **`6696669669`** — Chủ TK: **Tiến Phạm**
+
+*Copyright © Tiến Phạm — Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai.*

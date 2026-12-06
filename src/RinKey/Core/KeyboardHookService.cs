@@ -95,6 +95,25 @@ public sealed class KeyboardHookService : IDisposable
     public event Action? MacroToggleRequested;
     public event Action? SpecialAppsToggleRequested;
     public event Action? EngineResetCompleted;
+    public event Action<string, bool, int, int, bool>? SpellOverlayUpdated;
+    public event Action<string, string, CharacterEncodingType>? SentenceRestoreRequested;
+    public event Action? SelectionConvertRequested;
+    public event Action? RemoteShortcutRequested;
+
+    private IntPtr _cachedPwdHwnd = IntPtr.Zero;
+    private bool _cachedIsPassword;
+    private long _lastPwdCheckTick;
+    private volatile bool _isActiveWindowOffice;
+    private volatile bool _isFullscreenGameActive;
+    private volatile bool _appForceClipboard;
+    private readonly bool[] _physKeyDown = new bool[256];
+    private readonly uint[] _physKeyTick = new uint[256];
+    private readonly StringBuilder _englishBuffer = new(160);
+    private readonly StringBuilder _recentTypedBuffer = new(140);
+    private readonly StringBuilder _macroTokenRaw = new(64);
+    private readonly StringBuilder _macroTokenScreen = new(64);
+    private PhraseMatchResult? _activePhraseMatch;
+    private int _spellProbeGen;
 
     public bool IsHookActive => _kbdHookId != IntPtr.Zero && _isRunning;
     public bool IsUsingRawMouseInput => _usingRawMouseInput;
@@ -242,14 +261,8 @@ public sealed class KeyboardHookService : IDisposable
 
     private void HandleRawMouseInput(IntPtr hRawInput)
     {
-        uint size = NativeMethods.RawInputMouseStructSize;
-        uint res = NativeMethods.GetRawInputData(
-            hRawInput, NativeMethods.RID_INPUT, out var raw, ref size, NativeMethods.RawInputHeaderSize);
-
-        if (res == uint.MaxValue || raw.header.dwType != NativeMethods.RIM_TYPEMOUSE) return;
-
-        ushort btnFlags = raw.mouse.usButtonFlags;
-        if (btnFlags == 0) return;
+        if (!NativeMethods.TryReadRawMouseButtonFlags(hRawInput, out ushort btnFlags) || btnFlags == 0)
+            return;
 
         if ((btnFlags & (NativeMethods.RI_MOUSE_LEFT_BUTTON_DOWN | NativeMethods.RI_MOUSE_RIGHT_BUTTON_DOWN)) != 0)
         {
@@ -274,7 +287,10 @@ public sealed class KeyboardHookService : IDisposable
             if (!_isRunning) return;
             _isRunning = false;
 
-            CommitImeCompositionIfNeeded();
+            lock (_engineLock)
+            {
+                CommitImeCompositionIfNeeded();
+            }
             _cadTimerActive = false;
             _cadFontPollTimer?.Dispose();
             _cadFontPollTimer = null;
@@ -380,9 +396,17 @@ public sealed class KeyboardHookService : IDisposable
         ScheduleRefreshActiveWindow(NativeMethods.GetForegroundWindow());
     }
 
+    private int _cadPollBusy;
+
     private void ClearHistoryAndPendingProbe()
     {
         _wordHistory.Clear();
+        _englishBuffer.Clear();
+        _recentTypedBuffer.Clear();
+        _macroTokenRaw.Clear();
+        _macroTokenScreen.Clear();
+        _activePhraseMatch = null;
+        SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
         Interlocked.Increment(ref _caretProbeGen);
         _pendingRehydratedWord = null;
         Interlocked.Exchange(ref _pendingRehydratedGen, -1);
@@ -437,15 +461,21 @@ public sealed class KeyboardHookService : IDisposable
 
     private void PollActiveCadFontBackground()
     {
-        if (!_isActiveWindowCad || !_settings.Cad.Enabled || _activeHwnd == IntPtr.Zero)
+        bool checkCad = _isActiveWindowCad && _settings.Cad.Enabled;
+        bool checkOffice = _isActiveWindowOffice && _settings.AutoDetectOfficeFont;
+        if ((!checkCad && !checkOffice) || _activeHwnd == IntPtr.Zero)
         {
             UpdateCadPollTimerState(false);
             return;
         }
 
+        if (Interlocked.CompareExchange(ref _cadPollBusy, 1, 0) != 0) return;
+
         try
         {
-            var det = CadFontEngine.DetectForWindow(_activeHwnd, _activeProcessName, _settings.Cad);
+            var det = checkCad
+                ? CadFontEngine.DetectForWindow(_activeHwnd, _activeProcessName, _settings.Cad)
+                : CadFontEngine.DetectOfficeFont(_activeProcessName, _settings.Cad, _settings.Encoding);
             if (!det.IsCadProcess) return;
 
             bool changed = det.ResolvedEncoding != _effectiveEncoding ||
@@ -457,15 +487,19 @@ public sealed class KeyboardHookService : IDisposable
                 _effectiveEncoding = det.ResolvedEncoding;
                 _cadPreferClipboard = det.PreferClipboardPaste;
                 _cadStatusSummary = det.StatusSummary;
-                _cachedStrategy = (_cadPreferClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
+                _cachedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
                     ? InjectionStrategy.ClipboardAtomic
                     : CompatibilityEngine.ResolveStrategy(_activeProcessName, _activeWindowTitle, _activeWindowClass, _settings);
 
-                CadStatusChanged?.Invoke(_cadStatusSummary, true);
+                CadStatusChanged?.Invoke(_cadStatusSummary, _isActiveWindowCad);
                 ActiveAppChanged?.Invoke(_activeProcessName, _effectiveVietnamese, _effectiveEncoding, _effectiveMechanism);
             }
         }
         catch { }
+        finally
+        {
+            Interlocked.Exchange(ref _cadPollBusy, 0);
+        }
     }
 
     private void ForegroundWindowChangedCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
@@ -512,6 +546,13 @@ public sealed class KeyboardHookService : IDisposable
             _activeWindowTitle = title;
             _activeWindowClass = cls;
             _isCurrentAppExcluded = false;
+            _appForceClipboard = false;
+            Array.Clear(_physKeyDown, 0, _physKeyDown.Length);
+            lock (_engineLock)
+            {
+                _macroTokenRaw.Clear();
+                _macroTokenScreen.Clear();
+            }
             var newEncoding = _settings.Encoding;
             var newMechanism = _settings.Mechanism;
             bool desiredV = _settings.VietnameseEnabled;
@@ -566,6 +607,9 @@ public sealed class KeyboardHookService : IDisposable
                         case AppRuleAction.UseHookMode:
                             newMechanism = EngineMechanism.Hook;
                             break;
+                        case AppRuleAction.UseClipboardMode:
+                            _appForceClipboard = true;
+                            break;
                     }
                 }
             }
@@ -588,12 +632,24 @@ public sealed class KeyboardHookService : IDisposable
                 _isCurrentAppExcluded = false;
                 _isActiveWindowCad = false;
                 _cadPreferClipboard = false;
+                _appForceClipboard = false;
+                _isFullscreenGameActive = false;
+            }
+            else
+            {
+                bool isNonGame = _isActiveWindowCad ||
+                                 CompatibilityEngine.IsNonGameProductivityOrRemoteApp(proc, cls, _settings);
+                bool fgIsBorderlessFullscreen = !isNonGame && NativeMethods.IsWindowBorderlessFullscreen(hwnd);
+                _isFullscreenGameActive = !isNonGame &&
+                                          (CompatibilityEngine.IsGame(proc)
+                                              ? fgIsBorderlessFullscreen || NativeMethods.IsFullscreenGameRunning()
+                                              : fgIsBorderlessFullscreen && NativeMethods.IsFullscreenGameRunning());
             }
 
             _effectiveEncoding = newEncoding;
             _effectiveMechanism = newMechanism;
 
-            var resolvedStrategy = (_cadPreferClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
+            var resolvedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
                 ? InjectionStrategy.ClipboardAtomic
                 : CompatibilityEngine.ResolveStrategy(proc, title, cls, _settings);
 
@@ -605,8 +661,18 @@ public sealed class KeyboardHookService : IDisposable
                  cls.StartsWith("XLMAIN", StringComparison.OrdinalIgnoreCase) ||
                  cls.StartsWith("EXCEL", StringComparison.OrdinalIgnoreCase));
 
-            // Activate background CAD polling ONLY when AutoCAD / MicroStation is actually active!
-            UpdateCadPollTimerState(_isActiveWindowCad && _settings.Cad.Enabled);
+            // Activate background CAD/Office polling ONLY when AutoCAD / MicroStation / Office is actually active!
+            _isActiveWindowOffice = _settings.AutoDetectOfficeFont && CadFontEngine.IsOfficeProcess(proc);
+            if (_isActiveWindowOffice && !_isActiveWindowCad)
+            {
+                var offDet = CadFontEngine.DetectOfficeFont(proc, _settings.Cad, newEncoding);
+                if (offDet.IsCadProcess)
+                {
+                    newEncoding = offDet.ResolvedEncoding;
+                    _effectiveEncoding = newEncoding;
+                }
+            }
+            UpdateCadPollTimerState((_isActiveWindowCad && _settings.Cad.Enabled) || _isActiveWindowOffice);
 
             if (_effectiveVietnamese != desiredV)
             {
@@ -658,8 +724,37 @@ public sealed class KeyboardHookService : IDisposable
             bool isKeyUp = msg == NativeMethods.WM_KEYUP || msg == NativeMethods.WM_SYSKEYUP;
 
             uint vkCode = (uint)Marshal.ReadInt32(lParam, 0);
+            uint evTime = (uint)Marshal.ReadInt32(lParam, 12);
             int vk = (int)vkCode;
             bool isModifierKey = vk is 0x10 or 0x11 or 0x12 or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5 or 0x5B or 0x5C;
+
+            // Fullscreen Game Mode (~5ns fast bypass for all movement / WASD / Shift-sprint keys when Ctrl/Alt/Win are NOT held):
+            if (_settings.GameModeEnabled && _isFullscreenGameActive && !isModifierKey)
+            {
+                if ((NativeMethods.GetAsyncKeyState(0x11) & 0x8000) == 0 &&
+                    (NativeMethods.GetAsyncKeyState(0x12) & 0x8000) == 0 &&
+                    (NativeMethods.GetAsyncKeyState(0x5B) & 0x8000) == 0 &&
+                    (NativeMethods.GetAsyncKeyState(0x5C) & 0x8000) == 0)
+                {
+                    return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
+                }
+            }
+
+            bool isAutoRepeat = false;
+            if ((uint)vk < 256u && !isModifierKey)
+            {
+                if (isKeyDown)
+                {
+                    if (_physKeyDown[vk] && unchecked(evTime - _physKeyTick[vk]) < 1500u)
+                        isAutoRepeat = true;
+                    _physKeyDown[vk] = true;
+                    _physKeyTick[vk] = evTime;
+                }
+                else if (isKeyUp)
+                {
+                    _physKeyDown[vk] = false;
+                }
+            }
 
             // ULTRA-FAST EXIT (~5ns, ZERO syscalls): Ignore key-up of all normal non-modifier keys immediately!
             if (!isKeyDown && !isModifierKey)
@@ -672,11 +767,13 @@ public sealed class KeyboardHookService : IDisposable
                        (NativeMethods.GetAsyncKeyState(0x5C) & 0x8000) != 0 ||
                        (isKeyDown && vk is 0x5B or 0x5C);
 
-            // 1. Peak Modifier-Only Chord Tracker (protected against firing inside Excluded Games like PUBG/CS2!)
+            // 1. Peak Modifier-Only Chord Tracker (protected against firing inside Excluded / Fullscreen Games like PUBG/CS2!)
             if (isKeyDown)
             {
                 if (isModifierKey)
                 {
+                    if (_settings.GameModeEnabled && _isFullscreenGameActive)
+                        return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
                     if (!_chordInProgress)
                     {
                         _chordInProgress = true;
@@ -701,12 +798,13 @@ public sealed class KeyboardHookService : IDisposable
 
                 if (!remCtrl && !remShift && !remAlt && !remWin)
                 {
-                    if (!_chordInvalidatedByNonModifier && !_isCurrentAppExcluded && CanFireHotkey())
+                    if (!_chordInvalidatedByNonModifier && !_isCurrentAppExcluded &&
+                        !(_settings.GameModeEnabled && _isFullscreenGameActive) && CanFireHotkey())
                     {
                         if (_settings.ToggleEvHotkey.VirtualKey == 0 && _settings.ToggleEvHotkey.HasAnyModifier &&
                             MatchesPeakModifiers(_settings.ToggleEvHotkey))
                         {
-                            SetVietnameseEnabled(!_effectiveVietnamese);
+                            ToggleVietnameseWithEvRestore();
                         }
                         else if (_settings.ToggleMechanismHotkey.VirtualKey == 0 && _settings.ToggleMechanismHotkey.HasAnyModifier &&
                                  MatchesPeakModifiers(_settings.ToggleMechanismHotkey))
@@ -722,53 +820,88 @@ public sealed class KeyboardHookService : IDisposable
             if (!isKeyDown)
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
 
-            // 2. Fast-path for Modifier Shortcuts (Ctrl+Z, Alt+Z, F1..F12)
+            // 2. Fast-path for Explicit Modifier Shortcuts (Alt+Z, Ctrl+Space, Ctrl+Shift+F9, Ctrl+Shift+M, F1..F12)
             if (ctrl || alt || win)
             {
-                if (ctrl && shift && alt && win)
+                if (!isAutoRepeat)
                 {
-                    if (vk == 0x70) { if (CanFireHotkey()) SetVietnameseEnabled(true); return (IntPtr)1; }
-                    if (vk == 0x71) { if (CanFireHotkey()) SetVietnameseEnabled(false); return (IntPtr)1; }
-                }
-
-                if (!_isCurrentAppExcluded && _settings.ToggleEvHotkey.VirtualKey == vk &&
-                    MatchesModifiers(_settings.ToggleEvHotkey, ctrl, shift, alt, win))
-                {
-                    if (CanFireHotkey()) SetVietnameseEnabled(!_effectiveVietnamese);
-                    return (IntPtr)1;
-                }
-                if (_settings.ToggleMechanismHotkey.VirtualKey == vk && MatchesModifiers(_settings.ToggleMechanismHotkey, ctrl, shift, alt, win))
-                {
-                    if (CanFireHotkey()) ToggleMechanism();
-                    return (IntPtr)1;
-                }
-                if (_settings.RestoreWordHotkey.VirtualKey == vk && MatchesModifiers(_settings.RestoreWordHotkey, ctrl, shift, alt, win))
-                {
-                    lock (_engineLock)
+                    if (ctrl && shift && alt && win)
                     {
-                        if (_engine.HasActiveWord && CanFireHotkey())
+                        if (vk == 0x70) { if (alt) NativeMethods.SendVkTap(0x11); if (CanFireHotkey()) SetVietnameseEnabled(true); return (IntPtr)1; }
+                        if (vk == 0x71) { if (alt) NativeMethods.SendVkTap(0x11); if (CanFireHotkey()) SetVietnameseEnabled(false); return (IntPtr)1; }
+                    }
+
+                    if (!_isCurrentAppExcluded && _settings.ToggleEvHotkey.VirtualKey == vk &&
+                        MatchesModifiers(_settings.ToggleEvHotkey, ctrl, shift, alt, win))
+                    {
+                        if (alt) NativeMethods.SendVkTap(0x11);
+                        if (CanFireHotkey()) ToggleVietnameseWithEvRestore();
+                        return (IntPtr)1;
+                    }
+                    if (_settings.ToggleMechanismHotkey.VirtualKey == vk && MatchesModifiers(_settings.ToggleMechanismHotkey, ctrl, shift, alt, win))
+                    {
+                        if (alt) NativeMethods.SendVkTap(0x11);
+                        if (CanFireHotkey()) ToggleMechanism();
+                        return (IntPtr)1;
+                    }
+                    if (_settings.PhraseCheckEnabled && _settings.PhraseFixHotkey.VirtualKey == vk &&
+                        MatchesModifiers(_settings.PhraseFixHotkey, ctrl, shift, alt, win))
+                    {
+                        if (TryApplyActivePhraseFix())
                         {
-                            if (_imeComposing)
-                            {
-                                _imeComposing = false;
-                                HideImeOverlay();
-                                NativeMethods.SendUnicodeText(_engine.CurrentRawWord);
-                                _engine.ResetWord();
-                            }
-                            else
-                            {
-                                var restore = _engine.RestoreCurrentWordToRaw(_effectiveEncoding);
-                                if (restore.Handled) InjectReplacement(restore.BackspaceCount, restore.ReplacementText);
-                            }
+                            if (alt) NativeMethods.SendVkTap(0x11);
                             return (IntPtr)1;
                         }
                     }
-                }
 
-                if ((vk >= 0x70 && vk <= 0x7B) || vk == 0x20)
-                {
-                    if (TryHandleFunctionHotkey(ctrl, shift, alt, win, vk))
+                    if (_settings.ConvertSelectionHotkey.VirtualKey == vk &&
+                        MatchesModifiers(_settings.ConvertSelectionHotkey, ctrl, shift, alt, win))
+                    {
+                        if (alt) NativeMethods.SendVkTap(0x11);
+                        if (CanFireHotkey()) SelectionConvertRequested?.Invoke();
                         return (IntPtr)1;
+                    }
+
+                    if (_settings.RemoteShortcutEnabled && _settings.RemoteShortcutHotkey.VirtualKey == vk &&
+                        MatchesModifiers(_settings.RemoteShortcutHotkey, ctrl, shift, alt, win))
+                    {
+                        if (alt) NativeMethods.SendVkTap(0x11);
+                        if (CanFireHotkey()) RemoteShortcutRequested?.Invoke();
+                        return (IntPtr)1;
+                    }
+
+                    if (_settings.RestoreWordHotkey.VirtualKey == vk && MatchesModifiers(_settings.RestoreWordHotkey, ctrl, shift, alt, win))
+                    {
+                        lock (_engineLock)
+                        {
+                            if (_engine.HasActiveWord && CanFireHotkey())
+                            {
+                                if (alt) NativeMethods.SendVkTap(0x11);
+                                if (_imeComposing)
+                                {
+                                    _imeComposing = false;
+                                    HideImeOverlay();
+                                    NativeMethods.SendUnicodeText(_engine.CurrentRawWord);
+                                    _engine.ResetWord();
+                                }
+                                else
+                                {
+                                    var restore = _engine.RestoreCurrentWordToRaw(_effectiveEncoding);
+                                    if (restore.Handled) InjectReplacement(restore.BackspaceCount, restore.ReplacementText);
+                                }
+                                return (IntPtr)1;
+                            }
+                        }
+                    }
+
+                    if ((vk >= 0x70 && vk <= 0x7B) || vk == 0x20)
+                    {
+                        if (TryHandleFunctionHotkey(ctrl, shift, alt, win, vk))
+                        {
+                            if (alt) NativeMethods.SendVkTap(0x11);
+                            return (IntPtr)1;
+                        }
+                    }
                 }
 
                 lock (_engineLock)
@@ -780,13 +913,42 @@ public sealed class KeyboardHookService : IDisposable
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
             }
 
-            // 2b. Numpad digits/operators (0x60..0x6F): ALWAYS literal numbers (never trigger VNI tones!)
-            if (vk >= 0x60 && vk <= 0x6F)
+            if (_settings.GameModeEnabled && _isFullscreenGameActive)
+                return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
+
+            // 2a. Held-key auto-repeat suppression: never mutate diacritics when user holds a key down!
+            if (isAutoRepeat && vk != 0x08)
             {
                 lock (_engineLock)
                 {
                     if (_imeComposing) CommitImeCompositionIfNeeded();
-                    if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: true);
+                    if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: false);
+                    _macroTokenRaw.Clear();
+                    _macroTokenScreen.Clear();
+                }
+                return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
+            }
+
+            // 2b. Numpad digits/operators (0x60..0x6F): ALWAYS literal numbers (never trigger VNI tones!)
+            if (vk >= 0x60 && vk <= 0x6F)
+            {
+                uint npScan = (uint)Marshal.ReadInt32(lParam, 4);
+                bool hasNpChar = TryTranslateKeyFast(vkCode, npScan, shift, out char npCh);
+                lock (_engineLock)
+                {
+                    if (_imeComposing) CommitImeCompositionIfNeeded();
+                    if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: false);
+                    if (hasNpChar)
+                    {
+                        AppendMacroTokens(npCh, npCh.ToString());
+                        if (!_effectiveVietnamese && _settings.RestoreOnEvSwitch) AppendToEnglishBuffer(npCh);
+                        AppendToRecentTyped(npCh.ToString());
+                    }
+                    else
+                    {
+                        _macroTokenRaw.Clear();
+                        _macroTokenScreen.Clear();
+                    }
                     ClearHistoryAndPendingProbe();
                 }
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
@@ -799,6 +961,8 @@ public sealed class KeyboardHookService : IDisposable
                 {
                     if (_imeComposing) CommitImeCompositionIfNeeded();
                     if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: true);
+                    _macroTokenRaw.Clear();
+                    _macroTokenScreen.Clear();
                     ClearHistoryAndPendingProbe();
                 }
                 if (vk is 0x25 or 0x26 or 0x27 or 0x28 or 0x23 or 0x24 or 0x2E)
@@ -849,6 +1013,23 @@ public sealed class KeyboardHookService : IDisposable
                             _engine.ProcessBackspace();
                         }
                     }
+                    if (_englishBuffer.Length > 0) _englishBuffer.Length--;
+                    if (_recentTypedBuffer.Length > 0) _recentTypedBuffer.Length--;
+                    if (_macroTokenRaw.Length > 0) _macroTokenRaw.Length--;
+                    if (_macroTokenScreen.Length > 0) _macroTokenScreen.Length--;
+                    EvaluatePhraseSuggestionLocked();
+                }
+                return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
+            }
+
+            if (_settings.DisableInPasswordFields && IsPasswordFieldFocusedCached())
+            {
+                lock (_engineLock)
+                {
+                    if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: true);
+                    _englishBuffer.Clear();
+                    _macroTokenRaw.Clear();
+                    _macroTokenScreen.Clear();
                 }
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
             }
@@ -856,7 +1037,7 @@ public sealed class KeyboardHookService : IDisposable
             bool allowMacrosHere = _settings.MacroEnabled &&
                                    (_effectiveVietnamese || _settings.AllowMacroWhenVietnameseOff);
 
-            if (!_effectiveVietnamese && !allowMacrosHere)
+            if (!_effectiveVietnamese && !allowMacrosHere && !_settings.RestoreOnEvSwitch)
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
 
             // 5. Word boundaries: Space, Tab, Enter
@@ -882,18 +1063,35 @@ public sealed class KeyboardHookService : IDisposable
                 {
                     Interlocked.Increment(ref _caretProbeGen);
                     _pendingRehydratedWord = null;
-                    if (allowMacrosHere && _engine.HasActiveWord) TryExpandMacroOnPunctuation(ch);
+                    if (allowMacrosHere && _engine.HasActiveWord && ch is '?' or '.' or '!' or ',' or ':' or ';')
+                        TryExpandMacroOnPunctuation(ch);
                     if (_imeComposing) CommitImeCompositionIfNeeded();
+                    if (!_effectiveVietnamese && _settings.RestoreOnEvSwitch) AppendToEnglishBuffer(ch);
+                    AppendMacroTokens(ch, ch.ToString());
+                    if (_effectiveVietnamese && _engine.HasActiveWord)
+                    {
+                        AppendToRecentTyped(_engine.CurrentUnicodeWord);
+                        AppendToRecentTyped(ch.ToString());
+                    }
+                    else
+                    {
+                        AppendToRecentTyped(ch.ToString());
+                    }
                     if (_engine.HasActiveWord) _engine.ResetWord();
                     _wordHistory.Clear();
                     _engine.NotifySentenceBoundary(ch);
+                    EvaluatePhraseSuggestionLocked();
                     return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
                 }
 
                 if (!_effectiveVietnamese)
                 {
                     Interlocked.Increment(ref _caretProbeGen);
+                    if (_settings.RestoreOnEvSwitch) AppendToEnglishBuffer(ch);
                     if (allowMacrosHere) _engine.AppendRawForMacro(ch);
+                    AppendMacroTokens(ch, ch.ToString());
+                    AppendToRecentTyped(ch.ToString());
+                    EvaluatePhraseSuggestionLocked();
                     return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
                 }
 
@@ -901,6 +1099,7 @@ public sealed class KeyboardHookService : IDisposable
                 TryConsumePendingRehydratedWord();
                 Interlocked.Increment(ref _caretProbeGen);
 
+                string prevUniWord = _engine.CurrentUnicodeWord;
                 var opt = new EngineOptions(
                     _settings.InputMethod,
                     _effectiveEncoding,
@@ -908,9 +1107,21 @@ public sealed class KeyboardHookService : IDisposable
                     _settings.FreeTonePlacement,
                     _settings.SpellCheck,
                     _settings.AutoCapitalizeSentence,
-                    _settings.CustomKeys);
+                    _settings.CustomKeys,
+                    _settings.EnableBracketShortcut);
 
                 var res = _engine.ProcessChar(ch, in opt);
+
+                if (res.Handled)
+                {
+                    ReplaceMacroScreenSuffix(prevUniWord, _engine.CurrentUnicodeWord, ch);
+                }
+                else
+                {
+                    AppendMacroTokens(ch, ch.ToString());
+                }
+
+                EvaluatePhraseSuggestionLocked();
 
                 if (_effectiveMechanism == EngineMechanism.Ime)
                 {
@@ -1000,33 +1211,12 @@ public sealed class KeyboardHookService : IDisposable
 
     private bool HandleWordBoundary(int vk, bool allowMacrosHere)
     {
-        if (!_engine.HasActiveWord)
-        {
-            if (vk == 0x20 && _wordHistory.Count > 0)
-            {
-                int last = _wordHistory.Count - 1;
-                var hw = _wordHistory[last];
-                hw.TrailingSpaces++;
-                _wordHistory[last] = hw;
-            }
-            else if (vk is 0x0D or 0x09)
-            {
-                _wordHistory.Clear();
-            }
-            if (vk == 0x0D) _engine.NotifySentenceBoundary('\n');
-            return false;
-        }
-
-        string rawWord = _engine.CurrentRawWord;
-        string uniWord = _engine.CurrentUnicodeWord;
-
-        bool triggerMacro = allowMacrosHere && !string.IsNullOrEmpty(rawWord) &&
+        bool triggerMacro = allowMacrosHere &&
                             (vk == 0x20 ||
                              (vk == 0x09 && _settings.MacroTriggerOnTab) ||
                              (vk == 0x0D && _settings.MacroTriggerOnEnter));
 
-        if (triggerMacro && (MacroEngine.TryMatch(rawWord, _settings, out string macroText) ||
-                             MacroEngine.TryMatch(uniWord, _settings, out macroText)))
+        if (triggerMacro && TryLookupSmartMacroLocked(out string macroText, out string screenToken))
         {
             string encodedMacro = _effectiveEncoding == CharacterEncodingType.Unicode
                 ? macroText
@@ -1041,23 +1231,70 @@ public sealed class KeyboardHookService : IDisposable
             }
             else
             {
-                string currentlyTyped = _effectiveVietnamese
-                    ? (_effectiveEncoding == CharacterEncodingType.Unicode ? uniWord : EncodingConverter.FromUnicode(uniWord, _effectiveEncoding))
-                    : rawWord;
+                string currentlyTyped = _effectiveVietnamese && _effectiveEncoding != CharacterEncodingType.Unicode
+                    ? EncodingConverter.FromUnicode(screenToken, _effectiveEncoding)
+                    : screenToken;
                 InjectReplacement(currentlyTyped.Length, encodedMacro + suffix);
             }
 
             _wordHistory.Clear();
             _engine.ResetWord();
+            _macroTokenRaw.Clear();
+            _macroTokenScreen.Clear();
+            if (vk == 0x20)
+            {
+                AppendToRecentTyped(macroText);
+                AppendToRecentTyped(" ");
+                EvaluatePhraseSuggestionLocked();
+            }
+            else
+            {
+                _recentTypedBuffer.Clear();
+                _activePhraseMatch = null;
+                SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+            }
             if (vk == 0x0D) _engine.NotifySentenceBoundary('\n');
-            return true;
+            return vk == 0x20 || _imeComposing;
         }
+
+        _macroTokenRaw.Clear();
+        _macroTokenScreen.Clear();
+
+        if (!_engine.HasActiveWord)
+        {
+            if (!_effectiveVietnamese && _settings.RestoreOnEvSwitch)
+            {
+                if (vk == 0x20) AppendToEnglishBuffer(' ');
+                else _englishBuffer.Clear();
+            }
+            if (vk == 0x20 && _wordHistory.Count > 0)
+            {
+                int last = _wordHistory.Count - 1;
+                var hw = _wordHistory[last];
+                hw.TrailingSpaces++;
+                _wordHistory[last] = hw;
+            }
+            else if (vk is 0x0D or 0x09)
+            {
+                _wordHistory.Clear();
+            }
+            if (vk == 0x20)
+            {
+                AppendToRecentTyped(" ");
+                EvaluatePhraseSuggestionLocked();
+            }
+            if (vk == 0x0D) _engine.NotifySentenceBoundary('\n');
+            return false;
+        }
+
+        string rawWord = _engine.CurrentRawWord;
+        string uniWord = _engine.CurrentUnicodeWord;
 
         bool checkRestore = _effectiveVietnamese && _settings.SpellCheck && _settings.RestoreWrongSpelling &&
                             !_engine.IsRehydratedUnmodified &&
                             (vk == 0x20 || vk == 0x09 || (vk == 0x0D && _settings.RestoreOnEnter));
 
-        if (checkRestore && !_engine.IsCurrentWordValidVietnamese())
+        if (checkRestore && !_engine.IsCurrentWordValidVietnamese() && !VietnameseEngine.IsInRestoreExceptions(rawWord, _settings.RestoreExceptions))
         {
             if (_imeComposing)
             {
@@ -1087,7 +1324,28 @@ public sealed class KeyboardHookService : IDisposable
             return false;
         }
 
-        if (vk == 0x20) PushWordToHistory(uniWord, 1); else _wordHistory.Clear();
+        if (!_effectiveVietnamese && _settings.RestoreOnEvSwitch)
+        {
+            if (vk == 0x20) AppendToEnglishBuffer(' ');
+            else _englishBuffer.Clear();
+        }
+        if (vk == 0x20)
+        {
+            PushWordToHistory(uniWord, 1);
+            if (_effectiveVietnamese)
+            {
+                AppendToRecentTyped(uniWord);
+                AppendToRecentTyped(" ");
+                EvaluatePhraseSuggestionLocked();
+            }
+        }
+        else
+        {
+            _wordHistory.Clear();
+            _recentTypedBuffer.Clear();
+            _activePhraseMatch = null;
+            SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+        }
         _engine.ResetWord();
         if (vk == 0x0D) _engine.NotifySentenceBoundary('\n');
         return false;
@@ -1140,19 +1398,22 @@ public sealed class KeyboardHookService : IDisposable
     /// Flicker-free Serialized Clipboard Paste Engine: prepares Clipboard text FIRST (with retry),
     /// then sends Backspaces + Ctrl+V in ONE atomic SendInput batch (never double-backspaces on clipboard lock!).
     /// </summary>
+    private bool _hasSavedUserClipboard;
+
     private void SendViaClipboardSerialized(int backspaces, string text)
     {
         int delayMs = Math.Clamp(_settings.Cad.ClipboardPasteDelayMs, 0, 120);
-        int pending = Interlocked.Increment(ref _pendingClipboardOps);
+        Interlocked.Increment(ref _pendingClipboardOps);
 
         Application.Current?.Dispatcher.BeginInvoke(async () =>
         {
             await _clipboardSemaphore.WaitAsync();
             try
             {
-                if (pending == 1 && _savedUserClipboard == null)
+                if (!_hasSavedUserClipboard)
                 {
-                    try { _savedUserClipboard = Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { }
+                    try { _savedUserClipboard = Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { _savedUserClipboard = null; }
+                    _hasSavedUserClipboard = true;
                 }
 
                 if (string.IsNullOrEmpty(text))
@@ -1189,18 +1450,16 @@ public sealed class KeyboardHookService : IDisposable
             }
             finally
             {
-                if (Interlocked.Decrement(ref _pendingClipboardOps) == 0 && _savedUserClipboard != null)
+                if (Interlocked.Decrement(ref _pendingClipboardOps) == 0 && _hasSavedUserClipboard)
                 {
-                    string backup = _savedUserClipboard;
-                    _savedUserClipboard = null;
-                    _ = RestoreClipboardAfterSettleAsync(backup, Math.Max(45, delayMs + 35));
+                    _ = RestoreClipboardAfterSettleAsync(Math.Max(55, delayMs + 40));
                 }
                 _clipboardSemaphore.Release();
             }
         });
     }
 
-    private async Task RestoreClipboardAfterSettleAsync(string backup, int waitMs)
+    private async Task RestoreClipboardAfterSettleAsync(int waitMs)
     {
         await Task.Delay(waitMs);
         if (Volatile.Read(ref _pendingClipboardOps) != 0) return;
@@ -1208,9 +1467,15 @@ public sealed class KeyboardHookService : IDisposable
         await _clipboardSemaphore.WaitAsync();
         try
         {
-            if (Volatile.Read(ref _pendingClipboardOps) == 0)
+            if (Volatile.Read(ref _pendingClipboardOps) == 0 && _hasSavedUserClipboard)
             {
-                try { Clipboard.SetText(backup); } catch { }
+                string? backup = _savedUserClipboard;
+                _savedUserClipboard = null;
+                _hasSavedUserClipboard = false;
+                if (backup != null)
+                {
+                    try { Clipboard.SetText(backup); } catch { }
+                }
             }
         }
         finally
@@ -1246,11 +1511,16 @@ public sealed class KeyboardHookService : IDisposable
 
     private bool IsActiveModifierSymbol(char ch)
     {
-        if (_settings.InputMethod == InputMethodType.Viqr && ch is '\'' or '`' or '?' or '~' or '.' or '^' or '+' or '(')
-            return true;
-        if (_settings.InputMethod is InputMethodType.Telex or InputMethodType.TelexVni && ch is '[' or ']')
-            return true;
-        return false;
+        var opt = new EngineOptions(
+            _settings.InputMethod,
+            _effectiveEncoding,
+            _settings.ModernTonePlacement,
+            _settings.FreeTonePlacement,
+            _settings.SpellCheck,
+            _settings.AutoCapitalizeSentence,
+            _settings.CustomKeys,
+            _settings.EnableBracketShortcut);
+        return VietnameseEngine.IsModifierSymbolForOptions(ch, in opt);
     }
 
     private bool TryTranslateKeyFast(uint vkCode, uint scanCode, bool shift, out char ch)
@@ -1320,5 +1590,260 @@ public sealed class KeyboardHookService : IDisposable
     {
         Stop();
         _clipboardSemaphore.Dispose();
+    }
+
+    private bool IsPasswordFieldFocusedCached()
+    {
+        long now = Environment.TickCount64;
+        if ((now - _lastPwdCheckTick) < 180 && _cachedPwdHwnd != IntPtr.Zero) return _cachedIsPassword;
+        _lastPwdCheckTick = now;
+        bool isPwd = NativeMethods.IsWin32PasswordControl(_activeHwnd, out IntPtr focusHwnd);
+        _cachedPwdHwnd = focusHwnd;
+        _cachedIsPassword = isPwd;
+        return isPwd;
+    }
+
+    private void AppendToEnglishBuffer(char ch)
+    {
+        if (_englishBuffer.Length >= 160) _englishBuffer.Remove(0, 40);
+        _englishBuffer.Append(ch);
+    }
+
+    private void AppendToRecentTyped(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        if (_recentTypedBuffer.Length + text.Length > 140)
+            _recentTypedBuffer.Remove(0, Math.Min(_recentTypedBuffer.Length, 50));
+        _recentTypedBuffer.Append(text);
+    }
+
+    private void AppendMacroTokens(char rawCh, string screenStr)
+    {
+        if (_macroTokenRaw.Length >= 64) _macroTokenRaw.Remove(0, 16);
+        _macroTokenRaw.Append(rawCh);
+        if (_macroTokenScreen.Length + screenStr.Length > 64)
+            _macroTokenScreen.Remove(0, Math.Min(_macroTokenScreen.Length, 16));
+        _macroTokenScreen.Append(screenStr);
+    }
+
+    private void ReplaceMacroScreenSuffix(string prevUniWord, string newUniWord, char rawCh)
+    {
+        if (_macroTokenRaw.Length >= 64) _macroTokenRaw.Remove(0, 16);
+        _macroTokenRaw.Append(rawCh);
+
+        if (!string.IsNullOrEmpty(prevUniWord) && _macroTokenScreen.Length >= prevUniWord.Length)
+            _macroTokenScreen.Length -= prevUniWord.Length;
+        else if (string.IsNullOrEmpty(prevUniWord))
+        { /* nothing to remove */ }
+        else
+            _macroTokenScreen.Clear();
+
+        _macroTokenScreen.Append(newUniWord);
+    }
+
+    private bool TryLookupSmartMacroLocked(out string expanded, out string screenToken)
+    {
+        expanded = string.Empty;
+        screenToken = string.Empty;
+
+        if (_engine.HasActiveWord)
+        {
+            string rawW = _engine.CurrentRawWord;
+            string uniW = _engine.CurrentUnicodeWord;
+            if (!string.IsNullOrEmpty(rawW) && MacroEngine.TryMatch(rawW, _settings, out expanded))
+            {
+                screenToken = _effectiveVietnamese ? uniW : rawW;
+                return true;
+            }
+            if (!string.IsNullOrEmpty(uniW) && MacroEngine.TryMatch(uniW, _settings, out expanded))
+            {
+                screenToken = uniW;
+                return true;
+            }
+        }
+
+        if (_macroTokenRaw.Length > 0)
+        {
+            string fullRaw = _macroTokenRaw.ToString();
+            string fullScr = _macroTokenScreen.ToString();
+            if (MacroEngine.TryMatch(fullRaw, _settings, out expanded))
+            {
+                screenToken = fullScr;
+                return true;
+            }
+            if (!string.Equals(fullScr, fullRaw, StringComparison.Ordinal) &&
+                MacroEngine.TryMatch(fullScr, _settings, out expanded))
+            {
+                screenToken = fullScr;
+                return true;
+            }
+
+            // Also match macros preceded by opening punctuation: "(ko ", "\"m2 ", "[k/c "
+            int lead = 0;
+            while (lead < fullRaw.Length && lead < fullScr.Length &&
+                   fullRaw[lead] == fullScr[lead] &&
+                   fullRaw[lead] is '(' or '[' or '{' or '"' or '\'' or '<')
+            {
+                lead++;
+            }
+            if (lead > 0 && lead < fullRaw.Length)
+            {
+                string subRaw = fullRaw.Substring(lead);
+                string subScr = fullScr.Substring(lead);
+                if (MacroEngine.TryMatch(subRaw, _settings, out expanded) ||
+                    (!string.Equals(subScr, subRaw, StringComparison.Ordinal) && MacroEngine.TryMatch(subScr, _settings, out expanded)))
+                {
+                    screenToken = subScr;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void ToggleVietnameseWithEvRestore()
+    {
+        bool wasEnglish = !_effectiveVietnamese;
+        string savedEng = string.Empty;
+        if (wasEnglish && _settings.RestoreOnEvSwitch && !(_settings.DisableInPasswordFields && IsPasswordFieldFocusedCached()))
+        {
+            lock (_engineLock) { savedEng = _englishBuffer.ToString(); _englishBuffer.Clear(); }
+        }
+        SetVietnameseEnabled(wasEnglish);
+        if (!wasEnglish || string.IsNullOrWhiteSpace(savedEng)) return;
+
+        var opt = new EngineOptions(_settings.InputMethod, _effectiveEncoding, _settings.ModernTonePlacement,
+            _settings.FreeTonePlacement, _settings.SpellCheck, _settings.AutoCapitalizeSentence, _settings.CustomKeys,
+            _settings.EnableBracketShortcut);
+
+        if (_settings.EvRestoreMode == EvRestoreMode.Word)
+        {
+            int end = savedEng.Length;
+            while (end > 0 && savedEng[end - 1] is ' ' or '.' or ',' or '!' or '?') end--;
+            int start = end;
+            while (start > 0 && !char.IsWhiteSpace(savedEng[start - 1])) start--;
+            if (start < end)
+            {
+                string rawSlice = savedEng.Substring(start);
+                string restored = VietnameseEngine.ReplayRawSentence(rawSlice, in opt, _settings.RestoreWrongSpelling, _settings.RestoreExceptions);
+                if (!string.Equals(rawSlice, restored, StringComparison.Ordinal))
+                {
+                    string encoded = _effectiveEncoding == CharacterEncodingType.Unicode ? restored : EncodingConverter.FromUnicode(restored, _effectiveEncoding);
+                    InjectReplacement(rawSlice.Length, encoded);
+                    lock (_engineLock) { AppendToRecentTyped(restored); EvaluatePhraseSuggestionLocked(); }
+                }
+            }
+        }
+        else
+        {
+            string rawSent = savedEng.TrimStart();
+            if (!string.IsNullOrEmpty(rawSent))
+            {
+                string restored = VietnameseEngine.ReplayRawSentence(rawSent, in opt, _settings.RestoreWrongSpelling, _settings.RestoreExceptions);
+                if (!string.Equals(rawSent, restored, StringComparison.Ordinal))
+                    SentenceRestoreRequested?.Invoke(rawSent, restored, _effectiveEncoding);
+            }
+        }
+    }
+
+    public void ApplyConfirmedSentenceRestore(string rawSentence, string restoredSentence, CharacterEncodingType encoding)
+    {
+        string encoded = encoding == CharacterEncodingType.Unicode ? restoredSentence : EncodingConverter.FromUnicode(restoredSentence, encoding);
+        InjectReplacement(rawSentence.Length, encoded);
+    }
+
+    private void EvaluatePhraseSuggestionLocked()
+    {
+        _activePhraseMatch = null;
+        int myGen = Interlocked.Increment(ref _spellProbeGen);
+
+        bool allowOverlay = _settings.SpellUnderlineEnabled &&
+                            (!CadFontEngine.IsWordOrExcel(_activeProcessName) || _settings.SpellUnderlineInOffice);
+
+        if (_settings.PhraseCheckEnabled && _recentTypedBuffer.Length >= 4 &&
+            PhraseDictionaryEngine.TryFindAtEnd(_recentTypedBuffer.ToString(), out var match))
+        {
+            _activePhraseMatch = match;
+            if (!allowOverlay)
+            {
+                SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+                return;
+            }
+            string hint = $"{_settings.PhraseFixHotkey.ToDisplayString()} → {match.Replacement}";
+            ThreadPool.UnsafeQueueUserWorkItem(_ =>
+            {
+                if (Volatile.Read(ref _spellProbeGen) != myGen) return;
+                if (NativeMethods.TryGetCaretScreenPosition(out var pt, allowWindowFallback: true) &&
+                    Volatile.Read(ref _spellProbeGen) == myGen)
+                {
+                    SpellOverlayUpdated?.Invoke(hint, true, pt.X, pt.Y, true);
+                }
+            }, null);
+            return;
+        }
+
+        if (allowOverlay && _settings.SpellCheck && _effectiveVietnamese && _engine.HasActiveWord)
+        {
+            string curUni = _engine.CurrentUnicodeWord;
+            string curRaw = _engine.CurrentRawWord;
+            if (curUni.Length >= 2 && !_engine.IsCurrentWordValidVietnamese() &&
+                !VietnameseEngine.IsInRestoreExceptions(curRaw, _settings.RestoreExceptions))
+            {
+                string wordHint = $"Chính tả: \"{curUni}\"";
+                ThreadPool.UnsafeQueueUserWorkItem(_ =>
+                {
+                    if (Volatile.Read(ref _spellProbeGen) != myGen) return;
+                    if (NativeMethods.TryGetCaretScreenPosition(out var pt, allowWindowFallback: false) &&
+                        Volatile.Read(ref _spellProbeGen) == myGen)
+                    {
+                        SpellOverlayUpdated?.Invoke(wordHint, false, pt.X, pt.Y, true);
+                    }
+                }, null);
+                return;
+            }
+        }
+
+        SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+    }
+
+    private bool TryApplyActivePhraseFix()
+    {
+        lock (_engineLock)
+        {
+            if (!_activePhraseMatch.HasValue) return false;
+            var m = _activePhraseMatch.Value;
+            _activePhraseMatch = null;
+            Interlocked.Increment(ref _spellProbeGen);
+            SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+
+            int uniDeleteLen = m.Length + m.TrailingChars;
+            if (_recentTypedBuffer.Length < uniDeleteLen) return false;
+
+            string oldSliceUni = _recentTypedBuffer.ToString(_recentTypedBuffer.Length - uniDeleteLen, uniDeleteLen);
+            string trailingStr = m.TrailingChars > 0
+                ? _recentTypedBuffer.ToString(_recentTypedBuffer.Length - m.TrailingChars, m.TrailingChars)
+                : string.Empty;
+
+            int screenBackspaces = _effectiveEncoding == CharacterEncodingType.Unicode
+                ? oldSliceUni.Length
+                : EncodingConverter.FromUnicode(oldSliceUni, _effectiveEncoding).Length;
+            string encodedNew = _effectiveEncoding == CharacterEncodingType.Unicode
+                ? (m.Replacement + trailingStr)
+                : EncodingConverter.FromUnicode(m.Replacement + trailingStr, _effectiveEncoding);
+
+            InjectReplacement(screenBackspaces, encodedNew);
+
+            _recentTypedBuffer.Length -= uniDeleteLen;
+            _recentTypedBuffer.Append(m.Replacement).Append(trailingStr);
+            return true;
+        }
+    }
+
+    public void InjectRemoteText(string text, bool useClipboard)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        string encoded = _effectiveEncoding == CharacterEncodingType.Unicode ? text : EncodingConverter.FromUnicode(text, _effectiveEncoding);
+        if (useClipboard) SendViaClipboardSerialized(0, encoded);
+        else NativeMethods.SendUnicodeText(encoded);
     }
 }

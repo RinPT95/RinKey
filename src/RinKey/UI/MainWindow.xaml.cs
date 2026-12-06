@@ -20,6 +20,8 @@ public partial class MainWindow : Window
 {
     private readonly App _app;
     private bool _isInitializing = true;
+    private List<InstalledFontItem> _allInstalledFonts = new();
+    private List<PhraseRuleEntry> _allPhrases = new();
     private string? _capturingTarget; // "EV", "RESTORE", "MECH"
     private string _macroSearchFilter = string.Empty;
 
@@ -102,19 +104,24 @@ public partial class MainWindow : Window
         CmbInputMethod.ItemsSource = methodItems;
         CmbInputMethod.DisplayMemberPath = "Value";
         CmbInputMethod.SelectedValuePath = "Key";
+
+        CmbGoogleFonts.ItemsSource = FontManagerService.GoogleFontsCatalog;
+        CmbGoogleFonts.DisplayMemberPath = "DisplayLabel";
+        if (CmbGoogleFonts.Items.Count > 0) CmbGoogleFonts.SelectedIndex = 0;
     }
 
     public void LoadSettingsIntoUi()
     {
         _isInitializing = true;
         var s = _app.Settings;
+        string arch = Environment.Is64BitProcess ? "x64" : "x86";
 
         BadgeAdmin.Visibility = SystemService.IsRunningAsAdministrator() ? Visibility.Visible : Visibility.Collapsed;
-        TxtTitleSubtitle.Text = $"  x64 · {SystemService.CurrentVersion} · {SystemService.BuildDate}";
+        TxtTitleSubtitle.Text = $"  {arch} · {SystemService.CurrentVersion} · {SystemService.BuildDate}";
         TxtAboutBadge.Text = $"v{SystemService.CurrentVersion} · Open Source";
         TxtLatestStageVersion.Text = $"v{SystemService.CurrentVersion}";
-        TxtAboutSubtitle.Text = $"x64 · {SystemService.CurrentVersion} · {SystemService.BuildDate} · Bộ gõ Tiếng Việt Zero-Lag mã nguồn mở";
-        TxtUpdateStatus.Text = $"Phiên bản hiện tại: RinKey x64 · {SystemService.CurrentVersion} · {SystemService.BuildDate}";
+        TxtAboutSubtitle.Text = $"{arch} · {SystemService.CurrentVersion} · {SystemService.BuildDate} · Phần mềm gõ Tiếng Việt mã nguồn mở cho Windows (64-bit / 32-bit) & macOS";
+        TxtUpdateStatus.Text = $"Phiên bản hiện tại: RinKey {arch} · {SystemService.CurrentVersion} · {SystemService.BuildDate}";
 
         CmbEncoding.SelectedValue = s.Encoding;
         CmbInputMethod.SelectedValue = s.InputMethod;
@@ -126,6 +133,7 @@ public partial class MainWindow : Window
         ChkRestoreWrong.IsChecked = s.RestoreWrongSpelling;
         ChkFreeTone.IsChecked = s.FreeTonePlacement;
         ChkModernTone.IsChecked = s.ModernTonePlacement;
+        ChkBracketShortcut.IsChecked = s.EnableBracketShortcut;
         ChkRetroactiveAccent.IsChecked = s.RetroactiveAccenting;
         ChkAutoCap.IsChecked = s.AutoCapitalizeSentence;
         ChkFixBrowsers.IsChecked = s.FixBrowserAutocomplete;
@@ -152,6 +160,24 @@ public partial class MainWindow : Window
         ChkMechAlt.IsChecked = s.ToggleMechanismHotkey.Alt;
         ChkMechWin.IsChecked = s.ToggleMechanismHotkey.Win;
         BtnCaptureMechKey.Content = s.ToggleMechanismHotkey.KeyOnlyDisplay();
+
+        ChkPhrCtrl.IsChecked = s.PhraseFixHotkey.Ctrl;
+        ChkPhrShift.IsChecked = s.PhraseFixHotkey.Shift;
+        ChkPhrAlt.IsChecked = s.PhraseFixHotkey.Alt;
+        ChkPhrWin.IsChecked = s.PhraseFixHotkey.Win;
+        BtnCapturePhrKey.Content = s.PhraseFixHotkey.KeyOnlyDisplay();
+
+        ChkSelCtrl.IsChecked = s.ConvertSelectionHotkey.Ctrl;
+        ChkSelShift.IsChecked = s.ConvertSelectionHotkey.Shift;
+        ChkSelAlt.IsChecked = s.ConvertSelectionHotkey.Alt;
+        ChkSelWin.IsChecked = s.ConvertSelectionHotkey.Win;
+        BtnCaptureSelKey.Content = s.ConvertSelectionHotkey.KeyOnlyDisplay();
+
+        ChkRemCtrl.IsChecked = s.RemoteShortcutHotkey.Ctrl;
+        ChkRemShift.IsChecked = s.RemoteShortcutHotkey.Shift;
+        ChkRemAlt.IsChecked = s.RemoteShortcutHotkey.Alt;
+        ChkRemWin.IsChecked = s.RemoteShortcutHotkey.Win;
+        BtnCaptureRemKey.Content = s.RemoteShortcutHotkey.KeyOnlyDisplay();
 
         var fh = s.FunctionHotkeys;
         ChkFnCtrl.IsChecked = fh.ModCtrl;
@@ -209,6 +235,18 @@ public partial class MainWindow : Window
 
         // Tab 5: Converter
         ChkPreserveWordRtf.IsChecked = s.PreserveWordRtfFormatting;
+        ChkConvertRenameFonts.IsChecked = s.ConvertRenameFonts;
+        ChkConvertAutoDetect.IsChecked = s.ConvertAutoDetectSource;
+        ChkConvertRemoveDiacritics.IsChecked = s.ConvertRemoveDiacritics;
+        ChkDisableInPassword.IsChecked = s.DisableInPasswordFields;
+        ChkRestoreOnEvSwitch.IsChecked = s.RestoreOnEvSwitch;
+        ChkPhraseCheck.IsChecked = s.PhraseCheckEnabled;
+        ChkSpellUnderline.IsChecked = s.SpellUnderlineEnabled;
+        ChkSpellUnderlineOffice.IsChecked = s.SpellUnderlineInOffice;
+        TxtRestoreExceptions.Text = s.RestoreExceptions;
+        ChkRemoteShortcut.IsChecked = s.RemoteShortcutEnabled;
+        ChkRemoteUseClip.IsChecked = s.RemoteShortcutUseClipboard;
+        ChkAutoDetectOfficeFont.IsChecked = s.AutoDetectOfficeFont;
         UpdateConverterCharCount();
 
         // Tab 6: System
@@ -219,14 +257,15 @@ public partial class MainWindow : Window
         ChkShowOnStartup.IsChecked = s.ShowWindowOnStartup;
         ChkPlaySound.IsChecked = s.PlaySwitchSound;
 
-        // Custom keys (all 11 keys)
+        // Custom keys (all 12 keys: 6 tones + Horn + Breve + StrokeD + 3 Circumflex)
         TxtCkAcute.Text = s.CustomKeys.Acute.ToString();
         TxtCkGrave.Text = s.CustomKeys.Grave.ToString();
         TxtCkHook.Text = s.CustomKeys.HookAbove.ToString();
         TxtCkTilde.Text = s.CustomKeys.Tilde.ToString();
         TxtCkDot.Text = s.CustomKeys.DotBelow.ToString();
         TxtCkRemove.Text = s.CustomKeys.RemoveTone.ToString();
-        TxtCkHorn.Text = s.CustomKeys.BreveHorn.ToString();
+        TxtCkHorn.Text = s.CustomKeys.Horn.ToString();
+        TxtCkBreve.Text = s.CustomKeys.Breve.ToString();
         TxtCkStrokeD.Text = s.CustomKeys.StrokeD.ToString();
         TxtCkCircA.Text = s.CustomKeys.CircumflexA.ToString();
         TxtCkCircE.Text = s.CustomKeys.CircumflexE.ToString();
@@ -298,6 +337,8 @@ public partial class MainWindow : Window
         NavConvert.Content = en ? "🔄   Converter" : "🔄   Chuyển mã";
         NavSystem.Content = en ? "⚙   System" : "⚙   Hệ thống";
         NavAbout.Content = en ? "ⓘ   About & Info" : "ⓘ   Thông tin";
+        NavFonts.Content = en ? "🔤   Font Manager" : "🔤   Quản lý Font";
+        NavPhrases.Content = en ? "📖   201 Phrases" : "📖   Từ điển 201 cụm";
 
         HdrTyping.Text = en ? "Typing & Phonology" : "Gõ phím";
         SubTyping.Text = en
@@ -328,6 +369,21 @@ public partial class MainWindow : Window
         SubSystem.Text = en
             ? "Configure Windows startup, Administrator elevation, Light/Dark theme, and online updates"
             : "Quản lý tự khởi động cùng Windows, quyền Administrator, chế độ Sáng/Tối và tự động cập nhật";
+
+        HdrFonts.Text = en ? "Font Manager" : "Trình quản lý Font chữ";
+        SubFonts.Text = en
+            ? "Search installed Windows fonts, protect system fonts, batch-install .ttf/.otf/.ttc, and install Google Fonts (SHA-256 + OFL verified)"
+            : "Tìm kiếm font đã cài trên Windows, phân loại bảng mã, gỡ bỏ an toàn (bảo vệ font hệ thống) và tải Google Fonts tiếng Việt có xác minh SHA-256 & giấy phép OFL";
+
+        HdrPhrases.Text = en ? "Phrase Dictionary (201+ Built-in Rules)" : "Từ điển cụm từ 2–4 từ (201 mẫu có sẵn)";
+        SubPhrases.Text = en
+            ? "Automatically suggest corrections for commonly misspelled 2–4 word Vietnamese phrases (Ctrl+Space quick fix, RinKey_ChinhTa2Tu.txt)"
+            : "Tự động gợi ý sửa các cụm từ Tiếng Việt hay viết sai (nhấn Ctrl+Space để thay nhanh, lưu tại RinKey_ChinhTa2Tu.txt)";
+
+        if (HdrVersionHistory != null)
+            HdrVersionHistory.Text = en
+                ? "🚀 Full Version History (Oldest → Newest: v1.0.0 → v2.8.0)"
+                : "🚀 Lịch sử cập nhật đầy đủ (Từ cũ tới mới: v1.0.0 → v2.8.0)";
     }
 
     private void UpdateResetHintText()
@@ -350,14 +406,31 @@ public partial class MainWindow : Window
         var redBrush = (Brush)FindResource("RedEBrush");
         var redSubtle = (Brush)FindResource("RedESubtleBrush");
         var accentBrush = (Brush)FindResource("AccentBrush");
+        var accentSubtle = (Brush)FindResource("AccentSubtleBrush");
         var accentText = (Brush)FindResource("AccentTextBrush");
         var textPrimary = (Brush)FindResource("TextPrimaryBrush");
 
+        Brush activeVBrush = s.TrayIconPreset switch
+        {
+            TrayColorPreset.Blue => accentBrush,
+            TrayColorPreset.Red => redBrush,
+            _ => greenBrush
+        };
+        Brush activeVSubtle = s.TrayIconPreset switch
+        {
+            TrayColorPreset.Blue => accentSubtle,
+            TrayColorPreset.Red => redSubtle,
+            _ => greenSubtle
+        };
+        Brush inactiveEBrush = s.TrayIconPreset == TrayColorPreset.Red
+            ? new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B))
+            : redBrush;
+
         BtnQuickTheme.Content = isDark ? "☀" : "🌙";
 
-        BtnTopV.Background = isV ? greenBrush : Brushes.Transparent;
+        BtnTopV.Background = isV ? activeVBrush : Brushes.Transparent;
         BtnTopV.Foreground = isV ? Brushes.White : textPrimary;
-        BtnTopE.Background = !isV ? redBrush : Brushes.Transparent;
+        BtnTopE.Background = !isV ? inactiveEBrush : Brushes.Transparent;
         BtnTopE.Foreground = !isV ? Brushes.White : textPrimary;
 
         bool isHook = s.Mechanism == EngineMechanism.Hook;
@@ -369,6 +442,11 @@ public partial class MainWindow : Window
         SetSegBtn(BtnThemeSystem, s.ThemeMode == AppThemeMode.System, accentBrush, accentText, textPrimary);
         SetSegBtn(BtnThemeLight, s.ThemeMode == AppThemeMode.Light, accentBrush, accentText, textPrimary);
         SetSegBtn(BtnThemeDark, s.ThemeMode == AppThemeMode.Dark, accentBrush, accentText, textPrimary);
+        SetSegBtn(BtnEvModeWord, s.EvRestoreMode == EvRestoreMode.Word, accentBrush, accentText, textPrimary);
+        SetSegBtn(BtnEvModeSentence, s.EvRestoreMode == EvRestoreMode.Sentence, accentBrush, accentText, textPrimary);
+        SetSegBtn(BtnTrayGreen, s.TrayIconPreset == TrayColorPreset.Green, greenBrush, Brushes.White, textPrimary);
+        SetSegBtn(BtnTrayBlue, s.TrayIconPreset == TrayColorPreset.Blue, accentBrush, accentText, textPrimary);
+        SetSegBtn(BtnTrayRed, s.TrayIconPreset == TrayColorPreset.Red, redBrush, Brushes.White, textPrimary);
 
         SetSegBtn(BtnLangVi, s.Language == UiLanguage.Vietnamese, accentBrush, accentText, textPrimary);
         SetSegBtn(BtnLangEn, s.Language == UiLanguage.English, accentBrush, accentText, textPrimary);
@@ -389,11 +467,11 @@ public partial class MainWindow : Window
             ? $"CAD · {EncodingConverter.GetEncodingDisplayName(_app.HookService.EffectiveEncoding)}"
             : (_app.HookService.EffectiveMechanism == EngineMechanism.Ime ? "IME" : "Hook");
 
-        BdSidebarStatePill.Background = isV ? greenSubtle : redSubtle;
+        BdSidebarStatePill.Background = isV ? activeVSubtle : redSubtle;
         TxtActiveStatusBadge.Text = isV
             ? (en ? $"● Vietnamese (V) · {mechLabel}" : $"● Tiếng Việt (V) · {mechLabel}")
             : (en ? $"● English (E) · {mechLabel}" : $"● Tiếng Anh (E) · {mechLabel}");
-        TxtActiveStatusBadge.Foreground = isV ? greenBrush : redBrush;
+        TxtActiveStatusBadge.Foreground = isV ? activeVBrush : inactiveEBrush;
 
         if (!string.IsNullOrEmpty(_app.HookService.ActiveProcessName))
         {
@@ -451,15 +529,28 @@ public partial class MainWindow : Window
             _app.Settings.UseModernGui = true;
             ApplyGuiLayoutMode();
         }
-        var panels = new UIElement[] { PanelTyping, PanelHotkeys, PanelMacros, PanelApps, PanelCad, PanelConvert, PanelSystem, PanelAbout };
-        var navs = new RadioButton[] { NavTyping, NavHotkeys, NavMacros, NavApps, NavCad, NavConvert, NavSystem, NavAbout };
+        var panels = new UIElement[] { PanelTyping, PanelHotkeys, PanelMacros, PanelApps, PanelCad, PanelConvert, PanelSystem, PanelAbout, PanelFonts, PanelPhrases };
+        var navs = new RadioButton[] { NavTyping, NavHotkeys, NavMacros, NavApps, NavCad, NavConvert, NavSystem, NavAbout, NavFonts, NavPhrases };
 
         for (int i = 0; i < panels.Length; i++)
         {
             panels[i].Visibility = i == tabIndex ? Visibility.Visible : Visibility.Collapsed;
             if (i == tabIndex) navs[i].IsChecked = true;
         }
+        if (tabIndex == 8 && _allInstalledFonts.Count == 0) RefreshInstalledFontsAsync();
+        if (tabIndex == 9 && _allPhrases.Count == 0) RefreshPhrasesList();
         MainContentScroller?.ScrollToTop();
+    }
+
+    public void SetSnapshotState(int tabIndex, bool scrollBottom = false, bool showCustomKeys = false)
+    {
+        SelectTab(tabIndex);
+        if (PanelCustomKeyMap != null)
+            PanelCustomKeyMap.Visibility = showCustomKeys ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLayout();
+        if (scrollBottom) MainContentScroller?.ScrollToBottom();
+        else MainContentScroller?.ScrollToTop();
+        UpdateLayout();
     }
 
     // --- Interactive Hotkey Capture ---
@@ -491,6 +582,9 @@ public partial class MainWindow : Window
             "EV" => _app.Settings.ToggleEvHotkey,
             "RESTORE" => _app.Settings.RestoreWordHotkey,
             "MECH" => _app.Settings.ToggleMechanismHotkey,
+            "PHRASE" => _app.Settings.PhraseFixHotkey,
+            "SELCONV" => _app.Settings.ConvertSelectionHotkey,
+            "REMOTE" => _app.Settings.RemoteShortcutHotkey,
             _ => null
         };
 
@@ -523,6 +617,21 @@ public partial class MainWindow : Window
         s.ToggleMechanismHotkey.Shift = ChkMechShift.IsChecked == true;
         s.ToggleMechanismHotkey.Alt = ChkMechAlt.IsChecked == true;
         s.ToggleMechanismHotkey.Win = ChkMechWin.IsChecked == true;
+
+        s.PhraseFixHotkey.Ctrl = ChkPhrCtrl.IsChecked == true;
+        s.PhraseFixHotkey.Shift = ChkPhrShift.IsChecked == true;
+        s.PhraseFixHotkey.Alt = ChkPhrAlt.IsChecked == true;
+        s.PhraseFixHotkey.Win = ChkPhrWin.IsChecked == true;
+
+        s.ConvertSelectionHotkey.Ctrl = ChkSelCtrl.IsChecked == true;
+        s.ConvertSelectionHotkey.Shift = ChkSelShift.IsChecked == true;
+        s.ConvertSelectionHotkey.Alt = ChkSelAlt.IsChecked == true;
+        s.ConvertSelectionHotkey.Win = ChkSelWin.IsChecked == true;
+
+        s.RemoteShortcutHotkey.Ctrl = ChkRemCtrl.IsChecked == true;
+        s.RemoteShortcutHotkey.Shift = ChkRemShift.IsChecked == true;
+        s.RemoteShortcutHotkey.Alt = ChkRemAlt.IsChecked == true;
+        s.RemoteShortcutHotkey.Win = ChkRemWin.IsChecked == true;
 
         _app.SaveAndRefreshAll();
     }
@@ -657,7 +766,8 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(TxtCkTilde.Text)) ck.Tilde = TxtCkTilde.Text[0];
         if (!string.IsNullOrEmpty(TxtCkDot.Text)) ck.DotBelow = TxtCkDot.Text[0];
         if (!string.IsNullOrEmpty(TxtCkRemove.Text)) ck.RemoveTone = TxtCkRemove.Text[0];
-        if (!string.IsNullOrEmpty(TxtCkHorn.Text)) ck.BreveHorn = TxtCkHorn.Text[0];
+        if (!string.IsNullOrEmpty(TxtCkHorn.Text)) ck.Horn = TxtCkHorn.Text[0];
+        if (!string.IsNullOrEmpty(TxtCkBreve.Text)) ck.Breve = TxtCkBreve.Text[0];
         if (!string.IsNullOrEmpty(TxtCkStrokeD.Text)) ck.StrokeD = TxtCkStrokeD.Text[0];
         if (!string.IsNullOrEmpty(TxtCkCircA.Text)) ck.CircumflexA = TxtCkCircA.Text[0];
         if (!string.IsNullOrEmpty(TxtCkCircE.Text)) ck.CircumflexE = TxtCkCircE.Text[0];
@@ -683,6 +793,7 @@ public partial class MainWindow : Window
         s.RestoreWrongSpelling = ChkRestoreWrong.IsChecked == true;
         s.FreeTonePlacement = ChkFreeTone.IsChecked == true;
         s.ModernTonePlacement = ChkModernTone.IsChecked == true;
+        s.EnableBracketShortcut = ChkBracketShortcut.IsChecked == true;
         s.RetroactiveAccenting = ChkRetroactiveAccent.IsChecked == true;
         s.AutoCapitalizeSentence = ChkAutoCap.IsChecked == true;
         s.FixBrowserAutocomplete = ChkFixBrowsers.IsChecked == true;
@@ -703,6 +814,17 @@ public partial class MainWindow : Window
         s.SpecialAppRulesEnabled = ChkSpecialAppRules.IsChecked == true;
 
         s.PreserveWordRtfFormatting = ChkPreserveWordRtf.IsChecked == true;
+        s.ConvertRenameFonts = ChkConvertRenameFonts.IsChecked == true;
+        s.ConvertAutoDetectSource = ChkConvertAutoDetect.IsChecked == true;
+        s.ConvertRemoveDiacritics = ChkConvertRemoveDiacritics.IsChecked == true;
+        s.DisableInPasswordFields = ChkDisableInPassword.IsChecked == true;
+        s.RestoreOnEvSwitch = ChkRestoreOnEvSwitch.IsChecked == true;
+        s.PhraseCheckEnabled = ChkPhraseCheck.IsChecked == true;
+        s.SpellUnderlineEnabled = ChkSpellUnderline.IsChecked == true;
+        s.SpellUnderlineInOffice = ChkSpellUnderlineOffice.IsChecked == true;
+        s.RemoteShortcutEnabled = ChkRemoteShortcut.IsChecked == true;
+        s.RemoteShortcutUseClipboard = ChkRemoteUseClip.IsChecked == true;
+        s.AutoDetectOfficeFont = ChkAutoDetectOfficeFont.IsChecked == true;
         s.ShowWindowOnStartup = ChkShowOnStartup.IsChecked == true;
         s.PlaySwitchSound = ChkPlaySound.IsChecked == true;
 
@@ -727,6 +849,7 @@ public partial class MainWindow : Window
     {
         if (_isInitializing) return;
         MacroEngine.InvalidateCache(_app.Settings);
+        MacroEngine.SaveToExternalFile(_app.Settings);
         _app.SaveAndRefreshAll();
     }
 
@@ -761,6 +884,7 @@ public partial class MainWindow : Window
             _app.Settings.Macros.Add(new MacroEntry { Trigger = trig, Replacement = rep, Enabled = true });
         }
         MacroEngine.InvalidateCache(_app.Settings);
+        MacroEngine.SaveToExternalFile(_app.Settings);
         TxtMacroTrigger.Clear();
         TxtMacroReplacement.Clear();
         _app.SaveAndRefreshAll(reloadCollections: true);
@@ -772,6 +896,7 @@ public partial class MainWindow : Window
         {
             lock (SettingsService.StateSyncRoot) { _app.Settings.Macros.Remove(selected); }
             MacroEngine.InvalidateCache(_app.Settings);
+        MacroEngine.SaveToExternalFile(_app.Settings);
             TxtMacroTrigger.Clear();
             TxtMacroReplacement.Clear();
             _app.SaveAndRefreshAll(reloadCollections: true);
@@ -793,6 +918,7 @@ public partial class MainWindow : Window
                 }
             }
             MacroEngine.InvalidateCache(_app.Settings);
+        MacroEngine.SaveToExternalFile(_app.Settings);
             _app.SaveAndRefreshAll(reloadCollections: true);
             MessageBox.Show($"Đã nạp thành công {imported.Count} mục gõ tắt từ file!", "RinKey", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -969,6 +1095,13 @@ public partial class MainWindow : Window
         _app.SaveAndRefreshAll();
     }
 
+    private void CmbConvertEncoding_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        SyncConverterEncodings();
+        _app.SaveAndRefreshAll();
+    }
+
     private void SyncConverterEncodings()
     {
         if (CmbConvertSource.SelectedValue is CharacterEncodingType s) _app.Settings.ConvertSourceEncoding = s;
@@ -1058,10 +1191,16 @@ public partial class MainWindow : Window
     {
         SyncConverterEncodings();
         _app.SaveAndRefreshAll();
-        TxtConvertSandbox.Text = EncodingConverter.Convert(
-            TxtConvertSandbox.Text,
-            _app.Settings.ConvertSourceEncoding,
-            _app.Settings.ConvertTargetEncoding);
+        string input = TxtConvertSandbox.Text ?? string.Empty;
+        string converted = _app.Settings.ConvertAutoDetectSource
+            ? EncodingConverter.ConvertMixedAuto(input, _app.Settings.ConvertTargetEncoding)
+            : EncodingConverter.Convert(input, _app.Settings.ConvertSourceEncoding, _app.Settings.ConvertTargetEncoding);
+        if (_app.Settings.ConvertRemoveDiacritics)
+        {
+            string uni = EncodingConverter.ToUnicode(converted, _app.Settings.ConvertTargetEncoding);
+            converted = EncodingConverter.FromUnicode(EncodingConverter.RemoveAccents(uni), _app.Settings.ConvertTargetEncoding);
+        }
+        TxtConvertSandbox.Text = converted;
     }
 
     // --- System & Self-Test ---
@@ -1161,8 +1300,11 @@ public partial class MainWindow : Window
         {
             if (!string.IsNullOrWhiteSpace(res.InstallerDownloadUrl))
             {
+                string setupDisplay = string.IsNullOrWhiteSpace(res.InstallerAssetName)
+                    ? (Environment.Is64BitProcess ? $"RinKey_Setup_{res.LatestVersion}.exe" : $"RinKey_Setup_{res.LatestVersion}_x86.exe")
+                    : res.InstallerAssetName;
                 var ask = MessageBox.Show(
-                    $"Đã có bản cập nhật mới: RinKey v{res.LatestVersion} (hiện tại: v{SystemService.CurrentVersion})!\n\nBấm YES để tự động tải và cài đặt RinKey_Setup_{res.LatestVersion}.exe ngay lập tức.\nBấm NO để mở trang GitHub Releases trên trình duyệt.",
+                    $"Đã có bản cập nhật mới: RinKey v{res.LatestVersion} (hiện tại: v{SystemService.CurrentVersion})!\n\nBấm YES để tự động tải và cài đặt {setupDisplay} ngay lập tức.\nBấm NO để mở trang GitHub Releases trên trình duyệt.",
                     "RinKey - Cập nhật tự động",
                     MessageBoxButton.YesNoCancel,
                     MessageBoxImage.Information);
@@ -1170,7 +1312,7 @@ public partial class MainWindow : Window
                 if (ask == MessageBoxResult.Yes)
                 {
                     TxtUpdateStatus.Text = $"Đang tải bộ cài đặt RinKey v{res.LatestVersion}...";
-                    var (ok, msg) = await SystemService.DownloadAndLaunchInstallerAsync(res.InstallerDownloadUrl, res.LatestVersion);
+                    var (ok, msg) = await SystemService.DownloadAndLaunchInstallerAsync(res.InstallerDownloadUrl, res.LatestVersion, res.SumsDownloadUrl, res.InstallerAssetName);
                     TxtUpdateStatus.Text = msg;
                     if (ok)
                     {
@@ -1216,5 +1358,180 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Số tài khoản MB Bank: {SystemService.DonateAccountNumber}", "Donate ủng hộ Cafe");
         }
+    }
+
+    // === v2.7.0 Event Handlers ===
+
+    private void BtnEvModeWord_Click(object sender, RoutedEventArgs e) { _app.Settings.EvRestoreMode = EvRestoreMode.Word; _app.SaveAndRefreshAll(); }
+    private void BtnEvModeSentence_Click(object sender, RoutedEventArgs e) { _app.Settings.EvRestoreMode = EvRestoreMode.Sentence; _app.SaveAndRefreshAll(); }
+
+    private void TxtRestoreExceptions_LostFocus(object sender, RoutedEventArgs e)
+    {
+        _app.Settings.RestoreExceptions = TxtRestoreExceptions.Text.Trim();
+        _app.SaveAndRefreshAll();
+    }
+
+    private void BtnOpenRemoteShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new RemoteShortcutWindow(_app.Settings) { Owner = this };
+        if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.TextToSend))
+        {
+            try { Clipboard.SetText(dlg.TextToSend); } catch { }
+            MessageBox.Show($"Đã sao chép nội dung gõ tắt từ xa vào Clipboard:\n\n{dlg.TextToSend}\n\nHãy chuyển sang cửa sổ RDP / AnyDesk / UltraViewer và bấm Ctrl+V (hoặc nhấn Ctrl+Shift+M ngay trong cửa sổ từ xa).",
+                "RinKey — Gõ tắt từ xa", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void BtnOpenMacroFile_Click(object sender, RoutedEventArgs e)
+    {
+        MacroEngine.SaveToExternalFile(_app.Settings);
+        SystemService.OpenUrl(MacroEngine.GetMacroFilePath());
+    }
+
+    private void BtnTrayColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string tag && Enum.TryParse<TrayColorPreset>(tag, out var preset))
+        {
+            _app.Settings.TrayIconPreset = preset;
+            _app.Settings.VietnameseIconColorHex = _app.GetPresetVietnameseHex();
+            _app.Settings.EnglishIconColorHex = _app.GetPresetEnglishHex();
+            _app.RebuildCachedIcons();
+            _app.SaveAndRefreshAll();
+        }
+    }
+
+    private async void RefreshInstalledFontsAsync()
+    {
+        TxtFontCount.Text = "Đang quét danh sách font trên Windows...";
+        var fonts = await System.Threading.Tasks.Task.Run(FontManagerService.EnumerateInstalledFonts);
+        _allInstalledFonts = fonts;
+        ApplyFontFilter();
+    }
+
+    private void ApplyFontFilter()
+    {
+        string q = TxtFontSearch?.Text?.Trim() ?? string.Empty;
+        var filtered = string.IsNullOrEmpty(q)
+            ? _allInstalledFonts
+            : _allInstalledFonts.Where(f =>
+                f.Family.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                f.EncodingDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        GridInstalledFonts.ItemsSource = filtered;
+        TxtFontCount.Text = $"Hiển thị {filtered.Count}/{_allInstalledFonts.Count} font đã cài (tự bảo vệ font hệ thống Windows)";
+    }
+
+    private void TxtFontSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyFontFilter();
+    private void BtnRefreshFonts_Click(object sender, RoutedEventArgs e) => RefreshInstalledFontsAsync();
+
+    private void BtnInstallLocalFonts_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Chọn các tệp Font (.ttf, .otf, .ttc) cần cài đặt",
+            Filter = "Font files (*.ttf;*.otf;*.ttc)|*.ttf;*.otf;*.ttc",
+            Multiselect = true
+        };
+        if (dlg.ShowDialog() != true) return;
+        int okCount = 0;
+        var errs = new List<string>();
+        foreach (string file in dlg.FileNames)
+        {
+            var (ok, msg) = FontManagerService.InstallFontFile(file);
+            if (ok) okCount++; else errs.Add(msg);
+        }
+        RefreshInstalledFontsAsync();
+        string summary = $"Đã cài đặt thành công {okCount}/{dlg.FileNames.Length} font.";
+        if (errs.Count > 0) summary += "\n\nLỗi:\n• " + string.Join("\n• ", errs.Take(5));
+        MessageBox.Show(summary, "RinKey — Cài đặt Font", MessageBoxButton.OK, errs.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void BtnUninstallFont_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridInstalledFonts.SelectedItem is not InstalledFontItem item)
+        {
+            MessageBox.Show("Hãy chọn 1 font trong danh sách để gỡ bỏ.", "RinKey — Quản lý Font", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (item.IsProtected)
+        {
+            MessageBox.Show($"Font '{item.Family}' là font hệ thống quan trọng của Windows nên được bảo vệ không cho gỡ bỏ!", "RinKey — Bảo vệ Font hệ thống", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (MessageBox.Show($"Bạn có chắc muốn gỡ bỏ font '{item.Family}' khỏi máy?", "Xác nhận gỡ Font", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        var (ok, msg) = FontManagerService.UninstallFont(item);
+        MessageBox.Show(msg, "RinKey — Quản lý Font", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        if (ok) RefreshInstalledFontsAsync();
+    }
+
+    private async void BtnDownloadGoogleFont_Click(object sender, RoutedEventArgs e)
+    {
+        if (CmbGoogleFonts.SelectedItem is not GoogleFontItem font) return;
+        BtnDownloadGoogleFont.IsEnabled = false;
+        TxtGoogleFontStatus.Text = $"Đang tải & xác minh SHA-256 cho '{font.Family}'...";
+        var (ok, msg) = await FontManagerService.DownloadAndInstallGoogleFontAsync(font);
+        TxtGoogleFontStatus.Text = msg;
+        BtnDownloadGoogleFont.IsEnabled = true;
+        if (ok) RefreshInstalledFontsAsync();
+    }
+
+    private void RefreshPhrasesList()
+    {
+        _allPhrases = PhraseDictionaryEngine.GetRulesSnapshot();
+        ApplyPhraseFilter();
+    }
+
+    private void ApplyPhraseFilter()
+    {
+        string q = TxtPhraseSearch?.Text?.Trim() ?? string.Empty;
+        var filtered = string.IsNullOrEmpty(q)
+            ? _allPhrases
+            : _allPhrases.Where(p =>
+                p.Wrong.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                p.Right.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        GridPhrases.ItemsSource = filtered;
+        TxtPhraseCount.Text = $"Hiển thị {filtered.Count}/{_allPhrases.Count} quy tắc cụm từ (tệp: {PhraseDictionaryEngine.GetDictionaryFilePath()})";
+    }
+
+    private void TxtPhraseSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyPhraseFilter();
+
+    private void GridPhrases_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GridPhrases.SelectedItem is PhraseRuleEntry entry) { TxtPhraseWrong.Text = entry.Wrong; TxtPhraseRight.Text = entry.Right; }
+    }
+
+    private void BtnAddPhrase_Click(object sender, RoutedEventArgs e)
+    {
+        string w = TxtPhraseWrong.Text.Trim(), r = TxtPhraseRight.Text.Trim();
+        if (string.IsNullOrEmpty(w) || string.IsNullOrEmpty(r)) return;
+        PhraseDictionaryEngine.AddOrUpdateRule(w, r);
+        TxtPhraseWrong.Clear(); TxtPhraseRight.Clear();
+        RefreshPhrasesList();
+    }
+
+    private void BtnDeletePhrase_Click(object sender, RoutedEventArgs e)
+    {
+        string w = TxtPhraseWrong.Text.Trim();
+        if (string.IsNullOrEmpty(w) && GridPhrases.SelectedItem is PhraseRuleEntry sel) w = sel.Wrong;
+        if (string.IsNullOrEmpty(w)) return;
+        PhraseDictionaryEngine.RemoveRule(w);
+        TxtPhraseWrong.Clear(); TxtPhraseRight.Clear();
+        RefreshPhrasesList();
+    }
+
+    private void BtnOpenPhraseDialog_Click(object sender, RoutedEventArgs e)
+    {
+        _app.ShowPhraseDictionaryDialog(this);
+        RefreshPhrasesList();
+    }
+
+    private void BtnOpenPhraseFile_Click(object sender, RoutedEventArgs e) { PhraseDictionaryEngine.EnsureLoaded(); SystemService.OpenUrl(PhraseDictionaryEngine.GetDictionaryFilePath()); }
+    private void BtnReloadPhraseFile_Click(object sender, RoutedEventArgs e) { PhraseDictionaryEngine.ReloadFromFile(); RefreshPhrasesList(); }
+
+    private void BtnResetPhrases_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Khôi phục lại 201 mẫu cụm từ mặc định ban đầu?", "RinKey — Từ điển cụm từ", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        PhraseDictionaryEngine.ResetToDefaults();
+        RefreshPhrasesList();
     }
 }

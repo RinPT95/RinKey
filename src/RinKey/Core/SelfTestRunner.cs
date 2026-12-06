@@ -203,6 +203,230 @@ public static class SelfTestRunner
         Check("CadFont(VNI-Times)", "VniWindows", CadFontEngine.ClassifyFontName("VNI-Times", cadCfg)?.ToString() ?? "");
         Check("CadFont(Arial)", "Unicode", CadFontEngine.ClassifyFontName("Arial", cadCfg)?.ToString() ?? "");
 
+        // 9. v2.7.0: E -> V Word & Sentence Retroactive Restore + RestoreExceptions
+        var telexOpt = new EngineOptions(InputMethodType.Telex, CharacterEncodingType.Unicode, true, true, true, false, new CustomKeyMap());
+        Check("EV_Word(Tooi)", "Tôi", VietnameseEngine.ReplayRawWord("Tooi", in telexOpt));
+        Check("EV_Word(cumj)", "cụm", VietnameseEngine.ReplayRawWord("cumj", in telexOpt));
+        Check("EV_Sentence(Tooi gox cumj.)", "Tôi gõ cụm.", VietnameseEngine.ReplayRawSentence("Tooi gox cumj.", in telexOpt));
+        Check("EV_Sentence(Chaof buooir sangs!)", "Chào buổi sáng!", VietnameseEngine.ReplayRawSentence("Chaof buooir sangs!", in telexOpt));
+        Check("EV_Exception(win)", "True", VietnameseEngine.IsInRestoreExceptions("win", "ko, win, dc").ToString());
+
+        // 10. v2.7.0: 201-Rule Phrase Dictionary & Case Preservation
+        PhraseDictionaryEngine.EnsureLoaded();
+        Check("PhraseCount201", "201", PhraseDictionaryEngine.BuiltInRuleCount.ToString());
+        Check("Phrase(sắp sếp)", "sắp xếp", PhraseDictionaryEngine.TryFindAtEnd("đang sắp sếp ", out var pm1) ? pm1.Replacement : "");
+        Check("Phrase(Vô Hình Chung)", "Vô Hình Trung", PhraseDictionaryEngine.TryFindAtEnd("Vô Hình Chung", out var pm2) ? pm2.Replacement : "");
+        Check("Phrase(CHÍN MÙI)", "CHÍN MUỒI", PhraseDictionaryEngine.TryFindAtEnd("CHÍN MÙI.", out var pm3) ? pm3.Replacement : "");
+        Check("Phrase(đắc giá)", "đắt giá", PhraseDictionaryEngine.TryFindAtEnd("rất đắc giá ", out var pm4) ? pm4.Replacement : "");
+        Check("Phrase(chân ướt chân giáo)", "chân ướt chân ráo", PhraseDictionaryEngine.TryFindAtEnd("mới chân ướt chân giáo", out var pm5) ? pm5.Replacement : "");
+
+        // 11. v2.7.0: Mixed-Encoding Per-Word Auto-Detection & Conversion
+        string tcvnWord = EncodingConverter.FromUnicode("Việt", CharacterEncodingType.Tcvn3Abc);
+        string vniWord2 = EncodingConverter.FromUnicode("đẹp", CharacterEncodingType.VniWindows);
+        Check("Detect(TCVN3)", "Tcvn3Abc", EncodingConverter.DetectEncoding(tcvnWord).ToString());
+        Check("Detect(VNI)", "VniWindows", EncodingConverter.DetectEncoding(vniWord2).ToString());
+        Check("Detect(Unicode)", "Unicode", EncodingConverter.DetectEncoding("Tiếng Việt").ToString());
+        Check("MixedAuto(TCVN+VNI+Uni)", "việt đẹp lắm", EncodingConverter.ConvertMixedAuto($"{tcvnWord} {vniWord2} lắm", CharacterEncodingType.Unicode).ToLowerInvariant());
+
+        // 12. v2.7.0: Font Manager Protected System Fonts & Google Fonts Catalog
+        Check("ProtectedFont(Segoe UI)", "True", Services.FontManagerService.IsProtectedSystemFont("Segoe UI Bold").ToString());
+        Check("ProtectedFont(BeVietnamPro)", "False", Services.FontManagerService.IsProtectedSystemFont("Be Vietnam Pro").ToString());
+        Check("GoogleFontsCatalog(18)", "18", Services.FontManagerService.GoogleFontsCatalog.Length.ToString());
+        Check("FontClassify(.VnTime)", "Tcvn3Abc", Services.FontManagerService.ClassifyFontEncoding(".VnTime", "vntime.ttf").ToString());
+        Check("FontClassify(VNI-Times)", "VniWindows", Services.FontManagerService.ClassifyFontEncoding("VNI-Times", "vnitime.ttf").ToString());
+
+        // 13. v2.8.0: Split CustomKeyMap (Horn vs Breve + Circumflex + StrokeD + Tones) & Standalone Undo
+        {
+            var customMap = new CustomKeyMap
+            {
+                Acute = '1', Grave = '2', HookAbove = '3', Tilde = '4', DotBelow = '5', RemoveTone = '0',
+                CircumflexA = '6', CircumflexE = '6', CircumflexO = '6',
+                Horn = '7', Breve = '8', StrokeD = '9'
+            };
+            var customOpt = new EngineOptions(InputMethodType.Custom, CharacterEncodingType.Unicode, true, true, true, false, customMap, enableBracketShortcut: true);
+            string TypeCustom(string keys, in EngineOptions opt)
+            {
+                var eng = new VietnameseEngine();
+                var screen = new StringBuilder();
+                foreach (char c in keys)
+                {
+                    var r = eng.ProcessChar(c, in opt);
+                    if (r.Handled)
+                    {
+                        if (r.BackspaceCount > 0 && r.BackspaceCount <= screen.Length)
+                            screen.Length -= r.BackspaceCount;
+                        screen.Append(r.ReplacementText);
+                    }
+                    else
+                    {
+                        screen.Append(c);
+                    }
+                }
+                return screen.ToString();
+            }
+            Check("CustomSplit_Breve(a81)", "ắ", TypeCustom("a81", in customOpt));
+            Check("CustomSplit_HornO(o71)", "ớ", TypeCustom("o71", in customOpt));
+            Check("CustomSplit_HornU(u72)", "ừ", TypeCustom("u72", in customOpt));
+            Check("CustomSplit_BreveRejectO(o8)", "o8", TypeCustom("o8", in customOpt));
+            Check("CustomSplit_HornRejectA(a7)", "a7", TypeCustom("a7", in customOpt));
+            Check("CustomSplit_CircStroke(d9uong72)", "đường", TypeCustom("d9uong72", in customOpt));
+            Check("CustomSplit_Bracket([1)", "ớ", TypeCustom("[1", in customOpt));
+            Check("CustomSplit_BracketUndo([[)", "[", TypeCustom("[[", in customOpt));
+
+            var letterMap = new CustomKeyMap { Horn = 'w', Breve = 'q' };
+            var letterOpt = new EngineOptions(InputMethodType.Custom, CharacterEncodingType.Unicode, true, true, true, false, letterMap, enableBracketShortcut: true);
+            Check("CustomLetter_Breve(aqn)", "ăn", TypeCustom("aqn", in letterOpt));
+            Check("CustomLetter_Horn(uowng)", "ương", TypeCustom("uowng", in letterOpt));
+            Check("CustomLetter_HornUndo(uww)", "uw", TypeCustom("uww", in letterOpt));
+            Check("CustomLetter_BreveUndo(aqq)", "aq", TypeCustom("aqq", in letterOpt));
+            Check("CustomLetter_BreveRejectO(oq)", "oq", TypeCustom("oq", in letterOpt));
+            Check("CustomLetter_HornRejectA(aw)", "aw", TypeCustom("aw", in letterOpt));
+        }
+
+        // 14. v2.8.0: EnableBracketShortcut Toggle (true vs false)
+        {
+            var optBracketOff = new EngineOptions(InputMethodType.Telex, CharacterEncodingType.Unicode, true, true, true, false, new CustomKeyMap(), enableBracketShortcut: false);
+            var engOff = new VietnameseEngine();
+            var rL = engOff.ProcessChar('[', in optBracketOff);
+            var rR = engOff.ProcessChar(']', in optBracketOff);
+            CheckBool("BracketDisabled([)", false, rL.Handled);
+            CheckBool("BracketDisabled(])", false, rR.Handled);
+        }
+
+        // 15. v2.8.0: Default Hotkeys (Alt+Z for E/V, Ctrl+Shift+Space for Restore, Ctrl+Space for PhraseFix)
+        {
+            var defCfg = new AppSettings();
+            CheckBool("DefaultEvHotkey_AltZ", true, defCfg.ToggleEvHotkey.Alt && !defCfg.ToggleEvHotkey.Ctrl && defCfg.ToggleEvHotkey.VirtualKey == 0x5A);
+            CheckBool("DefaultRestore_NoPhraseCollision", true,
+                !(defCfg.RestoreWordHotkey.Ctrl == defCfg.PhraseFixHotkey.Ctrl &&
+                  defCfg.RestoreWordHotkey.Shift == defCfg.PhraseFixHotkey.Shift &&
+                  defCfg.RestoreWordHotkey.Alt == defCfg.PhraseFixHotkey.Alt &&
+                  defCfg.RestoreWordHotkey.VirtualKey == defCfg.PhraseFixHotkey.VirtualKey));
+            Check("AppRule_UseClipboardMode", "6", ((int)AppRuleAction.UseClipboardMode).ToString());
+        }
+
+        // 16. v2.8.0: Macros with Digits & Symbols (k/c, m2, đ/c) & Case Preservation + IgnoreEnabledFlag
+        {
+            var symSettings = new AppSettings { MacroEnabled = false };
+            symSettings.Macros.Add(new MacroEntry { Trigger = "k/c", Replacement = "kết cấu", Enabled = true });
+            symSettings.Macros.Add(new MacroEntry { Trigger = "m2", Replacement = "m²", Enabled = true });
+            symSettings.Macros.Add(new MacroEntry { Trigger = "đ/c", Replacement = "địa chỉ", Enabled = true });
+            MacroEngine.InvalidateCache(symSettings);
+
+            CheckBool("MacroDisabledGuard", false, MacroEngine.TryMatch("k/c", symSettings, out _));
+            Check("MacroRemoteIgnoreFlag(k/c)", "kết cấu", MacroEngine.TryMatch("k/c", symSettings, out string mr1, ignoreEnabledFlag: true) ? mr1 : "");
+            symSettings.MacroEnabled = true;
+            Check("MacroSymbol_Lower(k/c)", "kết cấu", MacroEngine.TryMatch("k/c", symSettings, out string mr2) ? mr2 : "");
+            Check("MacroSymbol_Title(K/c)", "Kết cấu", MacroEngine.TryMatch("K/c", symSettings, out string mr3) ? mr3 : "");
+            Check("MacroSymbol_Upper(K/C)", "KẾT CẤU", MacroEngine.TryMatch("K/C", symSettings, out string mr4) ? mr4 : "");
+            Check("MacroDigit(m2)", "m²", MacroEngine.TryMatch("m2", symSettings, out string mr5) ? mr5 : "");
+            Check("MacroUnicodeSymbol(đ/c)", "địa chỉ", MacroEngine.TryMatch("đ/c", symSettings, out string mr6) ? mr6 : "");
+        }
+
+        // 17. v2.8.0: RTF Font Renaming (.VnTime <-> Times New Roman <-> VNI-Times), Mixed \fN RTF Conversion & Strip Accents
+        {
+            Check("MapFont(.VnTime->Uni)", "Times New Roman", EncodingConverter.MapFontNameForEncoding(".VnTime", CharacterEncodingType.Unicode));
+            Check("MapFont(.VnArialH->Uni)", "Arial", EncodingConverter.MapFontNameForEncoding(".VnArialH", CharacterEncodingType.Unicode));
+            Check("MapFont(VNI-Helve->Uni)", "Arial", EncodingConverter.MapFontNameForEncoding("VNI-Helve", CharacterEncodingType.Unicode));
+            Check("MapFont(Times New Roman->TCVN3)", ".VnTime", EncodingConverter.MapFontNameForEncoding("Times New Roman", CharacterEncodingType.Tcvn3Abc));
+            Check("MapFont(Times New Roman->VNI)", "VNI-Times", EncodingConverter.MapFontNameForEncoding("Times New Roman", CharacterEncodingType.VniWindows));
+
+            string tcvnSample = EncodingConverter.FromUnicode("cộng hòa", CharacterEncodingType.Tcvn3Abc);
+            string vniSample = EncodingConverter.FromUnicode("Việt Nam", CharacterEncodingType.VniWindows);
+
+            // Escape non-ASCII bytes as RTF \'hh hex escapes just like Microsoft Word puts on Clipboard!
+            static string ToWordRtfAnsi(string s)
+            {
+                var b = Encoding.Latin1.GetBytes(s);
+                var r = new StringBuilder();
+                foreach (byte x in b)
+                {
+                    if (x < 0x80 && x != '\\' && x != '{' && x != '}') r.Append((char)x);
+                    else r.Append($"\\'{x:x2}");
+                }
+                return r.ToString();
+            }
+
+            string mixedRtf = @"{\rtf1\ansi{\fonttbl{\f0\fnil\fcharset0 .VnTime;}{\f1\fnil\fcharset0 VNI-Times;}{\f2\fnil Arial;}}\pard\f0 "
+                              + ToWordRtfAnsi(tcvnSample) + @" \'96 \f1 " + ToWordRtfAnsi(vniSample) + @" \f2 \u272?\u7897?c l\u7853?p\par}";
+
+            string convertedRtf = EncodingConverter.ConvertMixedRtf(mixedRtf, CharacterEncodingType.Unicode, renameFonts: true, removeAccents: false);
+            CheckBool("MixedRtf_FontRenamedToTNR", true, convertedRtf.Contains("Times New Roman;") && !convertedRtf.Contains(".VnTime;") && !convertedRtf.Contains("VNI-Times;"));
+            CheckBool("MixedRtf_ContainsCongHoaUnicode", true, convertedRtf.Contains(@"\u7897?") && convertedRtf.Contains(@"h\u242?a"));
+            CheckBool("MixedRtf_PreservesWin1252EnDash", true, convertedRtf.Contains(@"\u8211?"));
+            CheckBool("MixedRtf_ContainsVietNamUnicode", true, convertedRtf.Contains(@"Vi\u7879?t Nam"));
+
+            string stripped = EncodingConverter.RemoveAccents("Cộng hòa Xã hội Chủ nghĩa Việt Nam — Độc lập");
+            Check("RemoveAccents_Full", "Cong hoa Xa hoi Chu nghia Viet Nam — Doc lap", stripped);
+        }
+
+        // 18. v2.8.0: Google Fonts Catalog Integrity (All 18 entries have valid 64-hex SHA-256 & OFL/Apache License)
+        {
+            bool allValidHashes = true;
+            foreach (var gf in Services.FontManagerService.GoogleFontsCatalog)
+            {
+                if (string.IsNullOrWhiteSpace(gf.RepoPath) ||
+                    (gf.License != "OFL" && gf.License != "Apache") ||
+                    gf.Sha256 == null || gf.Sha256.Length != 64)
+                {
+                    allValidHashes = false;
+                    break;
+                }
+            }
+            CheckBool("GoogleFonts_All18ValidLicenseAndSha256", true, allValidHashes);
+        }
+
+        // 19. v2.8.0 Cross-Review Regression Suite (JSON CustomKeyMap, Real Word \panose+\uc1/\uc0 RTF, SHA256SUMS x86/x64, Remote/Electron Non-Game)
+        {
+            // 19a. CustomKeyMap JSON round-trip preserves split Horn ('7') vs Breve ('8') AND migrates legacy v2.7.0 BreveHorn
+            var cfgOrig = new AppSettings();
+            cfgOrig.CustomKeys.Horn = '7';
+            cfgOrig.CustomKeys.Breve = '8';
+            string json = System.Text.Json.JsonSerializer.Serialize(cfgOrig);
+            CheckBool("CustomKeyJson_OmitsLegacyBreveHorn", false, json.Contains("BreveHorn", StringComparison.Ordinal));
+            var cfgReload = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!;
+            Check("CustomKeyJson_PreservesHorn", "7", cfgReload.CustomKeys.Horn.ToString());
+            Check("CustomKeyJson_PreservesBreve", "8", cfgReload.CustomKeys.Breve.ToString());
+
+            var legacyReload = System.Text.Json.JsonSerializer.Deserialize<CustomKeyMap>("{\"BreveHorn\":\"+\"}")!;
+            Check("CustomKeyLegacy_MigratesHorn", "+", legacyReload.Horn.ToString());
+            Check("CustomKeyLegacy_MigratesBreve", "+", legacyReload.Breve.ToString());
+
+            // 19b. Real Microsoft Word RTF {\*\panose ...}.VnTime; + \uc1 \'hh fallback (\u272\'d0) + \uc0 question mark preservation
+            string tcvnViet = EncodingConverter.FromUnicode("Việt", CharacterEncodingType.Tcvn3Abc);
+            var bViet = Encoding.Latin1.GetBytes(tcvnViet);
+            var hexViet = new StringBuilder();
+            foreach (byte bx in bViet) hexViet.Append(bx < 0x80 ? ((char)bx).ToString() : $"\\'{bx:x2}");
+
+            string realWordRtf = @"{\rtf1\ansi\ansicpg1252\uc1{\fonttbl{\f0\froman\fcharset0\fprq2{\*\panose 02020603050405020304}.VnTime;}{\f1\fswiss\fcharset0{\*\panose 020b0604020202020204}Calibri;}}"
+                               + @"\pard\f0 " + hexViet + @" \f1 \u272\'d0\u7891\'f2ng Nai {\uc0 Sao th\u7871 ?}\par}";
+            string convWordRtf = EncodingConverter.ConvertMixedRtf(realWordRtf, CharacterEncodingType.Unicode, renameFonts: true, removeAccents: false);
+            CheckBool("WordPanoseRtf_RenamedVnTime", true, convWordRtf.Contains(@"{\*\panose 02020603050405020304}Times New Roman;") && !convWordRtf.Contains(".VnTime;"));
+            CheckBool("WordUc1Rtf_NoDuplicateFallbackByte", true, convWordRtf.Contains(@"\u272?\u7891?ng Nai") && !convWordRtf.Contains(@"\'d0") && !convWordRtf.Contains(@"\u208?"));
+            CheckBool("WordUc0Rtf_PreservesQuestionMark", true, convWordRtf.Contains(@"Sao th\u7871 ?"));
+
+            // 19c. Exact SHA256SUMS.txt token matching (never confuses x64 vs _x86 installer!)
+            string sampleSums =
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  RinKey_Setup_2.8.0.exe\n" +
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *RinKey_Setup_2.8.0_x86.exe\n";
+            Check("Sha256Match_x64", new string('a', 64), Services.SystemService.ExtractExactSha256ForAsset(sampleSums, "RinKey_Setup_2.8.0.exe") ?? "");
+            Check("Sha256Match_x86", new string('b', 64), Services.SystemService.ExtractExactSha256ForAsset(sampleSums, "RinKey_Setup_2.8.0_x86.exe") ?? "");
+            Check("Sha256Match_Missing", "", Services.SystemService.ExtractExactSha256ForAsset(sampleSums, "RinKey_Setup_9.9.9.exe") ?? "");
+
+            // 19d. Remote Desktop & Electron apps are never misclassified as fullscreen games
+            var defSettings = new AppSettings();
+            CheckBool("NonGame_Rdp(mstsc.exe)", true, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("mstsc.exe", "TscShellContainerClass", defSettings));
+            CheckBool("NonGame_AnyDesk", true, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("AnyDesk.exe", "ad_win", defSettings));
+            CheckBool("NonGame_Zalo", true, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("Zalo.exe", "Chrome_WidgetWin_1", defSettings));
+            CheckBool("KnownGame_CS2", true, CompatibilityEngine.IsGame("cs2.exe"));
+
+            // 19e. Custom bracket & symbol modifier recognition in ReplayRawSentence
+            var symCk = new CustomKeyMap { Horn = '+', Breve = '(', Acute = '\'' };
+            var symOpt = new EngineOptions(InputMethodType.Custom, CharacterEncodingType.Unicode, true, true, true, false, symCk, enableBracketShortcut: true);
+            Check("CustomSymbolReplay(du+o+'ng -> dương/đường)", "dướng", VietnameseEngine.ReplayRawSentence("du+o+'ng", in symOpt));
+            Check("CustomBracketReplay(n][c' -> nước)", "nước", VietnameseEngine.ReplayRawSentence("n][c'", in symOpt));
+        }
+
         sw.Stop();
         sb.AppendLine($"=== RINKEY v{Services.SystemService.CurrentVersion} AUTOMATED SELF-TEST ===");
         sb.AppendLine($"Kết quả: {passed}/{total} bài kiểm tra ĐẠT ({(failures.Count == 0 ? "100% PASS" : $"{failures.Count} FAILED")}) · Thời gian: {sw.Elapsed.TotalMilliseconds:F2} ms");

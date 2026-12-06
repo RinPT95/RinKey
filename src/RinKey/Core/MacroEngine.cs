@@ -63,10 +63,10 @@ public static class MacroEngine
     /// <summary>
     /// O(1) lock-free lookup on the WH_KEYBOARD_LL hook thread (never blocks on UI/disk JSON locks!).
     /// </summary>
-    public static bool TryMatch(string typedWord, AppSettings settings, out string replacement)
+    public static bool TryMatch(string typedWord, AppSettings settings, out string replacement, bool ignoreEnabledFlag = false)
     {
         replacement = string.Empty;
-        if (!settings.MacroEnabled || string.IsNullOrEmpty(typedWord)) return false;
+        if ((!ignoreEnabledFlag && !settings.MacroEnabled) || string.IsNullOrEmpty(typedWord)) return false;
 
         var snap = _cachedSnapshot;
         if (snap == null || !ReferenceEquals(snap.SourceSettings, settings))
@@ -132,7 +132,7 @@ public static class MacroEngine
         foreach (string rawLine in File.ReadAllLines(filePath, Encoding.UTF8))
         {
             string line = rawLine.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith(';')) continue;
+            if (string.IsNullOrEmpty(line) || line.StartsWith(';') || (line.StartsWith('#') && !line.StartsWith("#!", StringComparison.Ordinal))) continue;
 
             bool enabled = true;
             if (line.StartsWith("#!", StringComparison.Ordinal))
@@ -141,13 +141,76 @@ public static class MacroEngine
                 line = line.Substring(2).TrimStart();
             }
 
-            int idx = line.IndexOf(':');
+            int idx = line.IndexOf('\t');
+            if (idx <= 0) idx = line.IndexOf('=');
+            if (idx <= 0) idx = line.IndexOf(':');
             if (idx <= 0) continue;
             string trigger = line.Substring(0, idx).Trim();
             if (string.IsNullOrEmpty(trigger)) continue;
-            string rep = line.Substring(idx + 1).Replace("\\n", "\n");
+            string rep = line.Substring(idx + 1).Replace("\\n", "\n").Replace("\\t", "\t");
             result.Add(new MacroEntry { Trigger = trigger, Replacement = rep, Enabled = enabled });
         }
         return result;
+    }
+
+    public static string GetMacroFilePath()
+    {
+        try
+        {
+            string exeDir = SystemService.GetApplicationDirectory();
+            string besideExe = Path.Combine(exeDir, "RinKey_GoTat.txt");
+            if (File.Exists(besideExe)) return besideExe;
+            string testProbe = Path.Combine(exeDir, ".rinkey_write_probe");
+            try { File.WriteAllText(testProbe, ""); File.Delete(testProbe); return besideExe; } catch { }
+        }
+        catch { }
+        string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RinKey");
+        Directory.CreateDirectory(appData);
+        return Path.Combine(appData, "RinKey_GoTat.txt");
+    }
+
+    public static void SyncFromExternalFileIfPresent(AppSettings settings)
+    {
+        try
+        {
+            string path = GetMacroFilePath();
+            if (!File.Exists(path)) { SaveToExternalFile(settings); return; }
+            var loaded = ImportFromTextFile(path);
+            if (loaded.Count > 0)
+            {
+                lock (SettingsService.StateSyncRoot)
+                {
+                    foreach (var m in loaded)
+                    {
+                        if (!settings.Macros.Exists(x => x.Trigger.Equals(m.Trigger, StringComparison.OrdinalIgnoreCase)))
+                            settings.Macros.Add(m);
+                    }
+                }
+                InvalidateCache(settings);
+            }
+        }
+        catch { }
+    }
+
+    public static void SaveToExternalFile(AppSettings settings)
+    {
+        try
+        {
+            string path = GetMacroFilePath();
+            var sb = new StringBuilder();
+            sb.AppendLine("# RinKey_GoTat.txt (UTF-8) — Định dạng: tu_viet_tat<TAB>noi_dung_thay_the");
+            lock (SettingsService.StateSyncRoot)
+            {
+                foreach (var m in settings.Macros)
+                {
+                    if (string.IsNullOrWhiteSpace(m.Trigger)) continue;
+                    string escaped = m.Replacement.Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\t", "\\t");
+                    string prefix = m.Enabled ? "" : "#!";
+                    sb.AppendLine($"{prefix}{m.Trigger}\t{escaped}");
+                }
+            }
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+        }
+        catch { }
     }
 }

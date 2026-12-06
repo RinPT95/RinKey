@@ -65,11 +65,16 @@ public static class SettingsService
         loaded.Macros ??= new();
         loaded.AppRules ??= new();
         loaded.CustomKeys ??= new();
-        loaded.ToggleEvHotkey ??= new HotkeyBinding { Ctrl = true, Shift = true, VirtualKey = 0 };
-        loaded.RestoreWordHotkey ??= new HotkeyBinding { Ctrl = true, VirtualKey = 0x20 };
+        loaded.ToggleEvHotkey ??= new HotkeyBinding { Alt = true, VirtualKey = 0x5A };
+        loaded.RestoreWordHotkey ??= new HotkeyBinding { Ctrl = true, Shift = true, VirtualKey = 0x20 };
         loaded.ToggleMechanismHotkey ??= new HotkeyBinding { Shift = true, Alt = true, VirtualKey = 0 };
         loaded.FunctionHotkeys ??= new FunctionHotkeysConfig();
         loaded.Cad ??= new CadSettings();
+        loaded.PhraseFixHotkey ??= new HotkeyBinding { Ctrl = true, VirtualKey = 0x20 };
+        loaded.ConvertSelectionHotkey ??= new HotkeyBinding { Ctrl = true, Shift = true, VirtualKey = 0x78 };
+        loaded.RemoteShortcutHotkey ??= new HotkeyBinding { Ctrl = true, Shift = true, VirtualKey = 0x4D };
+        loaded.RestoreExceptions ??= string.Empty;
+        loaded.RemoteAppProcesses ??= "mstsc.exe, ultraviewer_desktop.exe, ultraviewer.exe, anydesk.exe, teamviewer.exe, rustdesk.exe, vncviewer.exe, msrdc.exe";
         if (string.IsNullOrWhiteSpace(loaded.UpdateManifestUrl) ||
             loaded.UpdateManifestUrl.Contains("rinkey-vn/rinkey", StringComparison.OrdinalIgnoreCase) ||
             loaded.UpdateManifestUrl.Contains("duytien19952009-byte/RinKey", StringComparison.OrdinalIgnoreCase))
@@ -77,9 +82,13 @@ public static class SettingsService
             loaded.UpdateManifestUrl = "https://api.github.com/repos/RinPT95/RinKey/releases/latest";
         }
 
-        // Always enforce official RinKey signature brand icon colors (locked, non-customizable)
-        loaded.VietnameseIconColorHex = "#16A34A";
-        loaded.EnglishIconColorHex = "#DC2626";
+        loaded.VietnameseIconColorHex = loaded.TrayIconPreset switch
+        {
+            TrayColorPreset.Blue => "#0284C7",
+            TrayColorPreset.Red => "#DC2626",
+            _ => "#16A34A"
+        };
+        loaded.EnglishIconColorHex = loaded.TrayIconPreset == TrayColorPreset.Red ? "#475569" : "#DC2626";
 
         loaded.Cad.ClipboardPasteDelayMs = Math.Clamp(loaded.Cad.ClipboardPasteDelayMs, 0, 120);
 

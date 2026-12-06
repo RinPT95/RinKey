@@ -3,8 +3,10 @@ bin/
 obj/
 publish/
 dist/
+win_out/
 release_out/
 Distribution_Package/
+selftest_report.txt
 *.user
 *.suo
 *.cache

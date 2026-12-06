@@ -66,26 +66,58 @@ public static class CompatibilityEngine
                windowClass.Equals("Windows.UI.Core.CoreWindow", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static bool IsGame(string processName)
+    public static bool MatchesProcessCsv(string processName, string? csvList)
+    {
+        if (string.IsNullOrWhiteSpace(processName) || string.IsNullOrWhiteSpace(csvList)) return false;
+        string pNoExt = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? processName.Substring(0, processName.Length - 4)
+            : processName;
+
+        ReadOnlySpan<char> span = csvList.AsSpan();
+        while (!span.IsEmpty)
+        {
+            int sep = span.IndexOfAny(',', ';');
+            ReadOnlySpan<char> tok = (sep < 0 ? span : span.Slice(0, sep)).Trim();
+            if (!tok.IsEmpty)
+            {
+                if (tok.Equals(processName, StringComparison.OrdinalIgnoreCase) ||
+                    tok.Equals(pNoExt, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            if (sep < 0) break;
+            span = span.Slice(sep + 1);
+        }
+        return false;
+    }
+
+    public static bool IsNonGameProductivityOrRemoteApp(string processName, string windowClass, AppSettings settings)
     {
         if (string.IsNullOrEmpty(processName)) return false;
-        if (KnownGameExes.Contains(processName)) return true;
-
-        // Fast skip for known browsers, editors, Office, shell, and CAD apps:
-        // prevents slow Shell IPC (SHQueryUserNotificationState) and prevents fullscreen browser/YouTube/PowerPoint
-        // from being misclassified as a D3D fullscreen game!
         if (BrowserExes.Contains(processName) ||
             ElectronExes.Contains(processName) ||
             MetroUwpExes.Contains(processName) ||
             ProductivityNonGameExes.Contains(processName) ||
             LegacyComplexExes.Contains(processName) ||
+            IsMetroApp(processName, windowClass) ||
+            CadFontEngine.IsOfficeProcess(processName) ||
             CadFontEngine.IsAutoCad(processName) ||
-            CadFontEngine.IsMicroStation(processName))
+            CadFontEngine.IsMicroStation(processName) ||
+            MatchesProcessCsv(processName, settings.RemoteAppProcesses))
         {
-            return false;
+            return true;
         }
 
-        return NativeMethods.IsFullscreenGameRunning();
+        return windowClass.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
+               windowClass.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
+               windowClass.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsGame(string processName)
+    {
+        if (string.IsNullOrEmpty(processName)) return false;
+        return KnownGameExes.Contains(processName);
     }
 
     public static InjectionStrategy ResolveStrategy(string processName, string windowTitle, string windowClass, AppSettings settings)

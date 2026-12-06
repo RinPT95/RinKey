@@ -16,7 +16,7 @@
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="24" Height="24" Margin="0,0,9,0"/>
                     <TextBlock Text="RinKey" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="5" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtPopupVersion" Text="v2.6.0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock x:Name="TxtPopupVersion" Text="v2.8.0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                     </Border>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -111,6 +111,9 @@
 
             <!-- Quick Menu Action Rows (smooth hover background!) -->
             <Button x:Name="BtnOpenCadMode" Content="📐   CAD / MicroStation (Font-Aware)" Style="{StaticResource MenuRowButton}" Click="BtnOpenCad_Click"/>
+            <Button x:Name="BtnOpenPhraseDict" Content="📖   Từ điển 201 cụm từ Tiếng Việt..." Style="{StaticResource MenuRowButton}" Click="BtnOpenPhrases_Click"/>
+            <Button x:Name="BtnOpenRemoteBox" Content="🌐   Gõ tắt từ xa (Remote Shortcut)..." Style="{StaticResource MenuRowButton}" Click="BtnOpenRemote_Click"/>
+            <Button x:Name="BtnOpenFontMgr" Content="🔤   Trình quản lý Font chữ..." Style="{StaticResource MenuRowButton}" Click="BtnOpenFonts_Click"/>
             <Button Content="🔄   Công cụ chuyển mã văn bản..." Style="{StaticResource MenuRowButton}" Click="BtnOpenConverter_Click"/>
             <Button Content="📋   Chuyển mã nhanh Clipboard" Style="{StaticResource MenuRowButton}" Click="BtnConvertClipboard_Click"/>
             <Button Content="📝   Quản lý bảng gõ tắt..." Style="{StaticResource MenuRowButton}" Click="BtnOpenMacro_Click"/>

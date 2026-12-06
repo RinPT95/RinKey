@@ -501,7 +501,8 @@ public static class EncodingConverter
         CharacterEncodingType target,
         bool preserveWordRtf,
         bool removeAccents = false,
-        string? caseMode = null)
+        string? caseMode = null,
+        bool renameFonts = false)
     {
         for (int attempt = 0; attempt < 6; attempt++)
         {
@@ -543,6 +544,7 @@ public static class EncodingConverter
                     if (dataObj.GetData(DataFormats.Rtf) is string rtf && !string.IsNullOrEmpty(rtf))
                     {
                         string convertedRtf = ConvertRtfTextPreservingTags(rtf, Transform);
+                        if (renameFonts) convertedRtf = RenameRtfFontTable(convertedRtf, target);
                         newData.SetData(DataFormats.Rtf, convertedRtf);
                     }
                 }
@@ -558,14 +560,63 @@ public static class EncodingConverter
         return false;
     }
 
+    private static void SkipRtfAnsiFallbackUnits(string rtf, ref int i, int count)
+    {
+        for (int k = 0; k < count && i < rtf.Length; k++)
+        {
+            char ch = rtf[i];
+            if (ch is '{' or '}' or '\r' or '\n') break;
+            if (ch == '\\')
+            {
+                if (i + 3 < rtf.Length && rtf[i + 1] == '\'')
+                {
+                    i += 4;
+                    continue;
+                }
+                if (i + 1 < rtf.Length && rtf[i + 1] is '\\' or '{' or '}' or '~' or '-' or '_')
+                {
+                    i += 2;
+                    continue;
+                }
+                break;
+            }
+            i++;
+        }
+    }
+
+    private static void AppendRtfEscapedString(StringBuilder sb, string text, int currentUc)
+    {
+        for (int idx = 0; idx < text.Length; idx++)
+        {
+            char c = text[idx];
+            if (c > 127)
+            {
+                sb.Append(@"\u").Append((short)c);
+                if (currentUc <= 0) sb.Append(' ');
+                else if (currentUc == 1) sb.Append('?');
+                else sb.Append('?', currentUc);
+            }
+            else if (c is '\\' or '{' or '}')
+            {
+                sb.Append('\\').Append(c);
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+    }
+
     /// <summary>
     /// Converts visible RTF document runs while skipping non-body destination groups
-    /// (\fonttbl, \colortbl, \stylesheet, \info, \pict, \*) so Word font/style tables never get corrupted.
+    /// (\fonttbl, \colortbl, \stylesheet, \info, \pict, \*) and honoring RTF \ucN Unicode fallback counts.
     /// </summary>
     public static string ConvertRtfTextPreservingTags(string rtf, Func<string, string> transform)
     {
         var result = new StringBuilder(rtf.Length);
         var textBuf = new StringBuilder();
+        var ucStack = new Stack<int>();
+        int currentUc = 1;
         int i = 0;
         int depth = 0;
         int skipUntilDepth = -1;
@@ -574,12 +625,7 @@ public static class EncodingConverter
         {
             if (textBuf.Length == 0) return;
             string converted = transform(textBuf.ToString());
-            foreach (char c in converted)
-            {
-                if (c > 127) result.Append($@"\u{(short)c}?");
-                else if (c is '\\' or '{' or '}') result.Append('\\').Append(c);
-                else result.Append(c);
-            }
+            AppendRtfEscapedString(result, converted, currentUc);
             textBuf.Clear();
         }
 
@@ -599,7 +645,11 @@ public static class EncodingConverter
                 else if (c == '}')
                 {
                     depth--;
-                    if (depth < skipUntilDepth) skipUntilDepth = -1;
+                    if (depth < skipUntilDepth)
+                    {
+                        skipUntilDepth = -1;
+                        if (ucStack.Count > 0) currentUc = ucStack.Pop();
+                    }
                 }
                 result.Append(c);
                 i++;
@@ -609,6 +659,7 @@ public static class EncodingConverter
             if (c == '{')
             {
                 FlushText();
+                ucStack.Push(currentUc);
                 depth++;
                 result.Append(c);
                 i++;
@@ -645,6 +696,7 @@ public static class EncodingConverter
             else if (c == '}')
             {
                 FlushText();
+                if (ucStack.Count > 0) currentUc = ucStack.Pop();
                 depth = Math.Max(0, depth - 1);
                 result.Append(c);
                 i++;
@@ -654,7 +706,7 @@ public static class EncodingConverter
                 if (i + 3 < rtf.Length && rtf[i + 1] == '\'' &&
                     byte.TryParse(rtf.AsSpan(i + 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b))
                 {
-                    textBuf.Append((char)b);
+                    textBuf.Append(DecodeWin1252Byte(b));
                     i += 4;
                     continue;
                 }
@@ -663,12 +715,12 @@ public static class EncodingConverter
                     int start = i + 2;
                     int end = start + (rtf[start] == '-' ? 1 : 0);
                     while (end < rtf.Length && char.IsDigit(rtf[end])) end++;
-                    if (short.TryParse(rtf.AsSpan(start, end - start), out short uval))
+                    if (int.TryParse(rtf.AsSpan(start, end - start), NumberStyles.Integer, CultureInfo.InvariantCulture, out int uval))
                     {
-                        textBuf.Append((char)uval);
+                        textBuf.Append((char)(ushort)uval);
                         i = end;
                         if (i < rtf.Length && rtf[i] == ' ') i++;
-                        if (i < rtf.Length && rtf[i] == '?') i++;
+                        SkipRtfAnsiFallbackUnits(rtf, ref i, currentUc);
                         continue;
                     }
                 }
@@ -677,11 +729,19 @@ public static class EncodingConverter
                 int ctrlStart = i++;
                 if (i < rtf.Length && char.IsLetter(rtf[i]))
                 {
+                    int kwStart = i;
                     while (i < rtf.Length && char.IsLetter(rtf[i])) i++;
+                    ReadOnlySpan<char> kw = rtf.AsSpan(kwStart, i - kwStart);
+                    int numStart = i;
                     if (i < rtf.Length && (rtf[i] == '-' || char.IsDigit(rtf[i])))
                     {
                         if (rtf[i] == '-') i++;
                         while (i < rtf.Length && char.IsDigit(rtf[i])) i++;
+                    }
+                    if (kw.Equals("uc", StringComparison.Ordinal) && i > numStart &&
+                        int.TryParse(rtf.AsSpan(numStart, i - numStart), NumberStyles.Integer, CultureInfo.InvariantCulture, out int ucVal))
+                    {
+                        currentUc = Math.Clamp(ucVal, 0, 8);
                     }
                     if (i < rtf.Length && rtf[i] == ' ') i++;
                 }
@@ -693,5 +753,535 @@ public static class EncodingConverter
         }
         FlushText();
         return result.ToString();
+    }
+
+    private static readonly HashSet<string> VniTwoCharPairs = BuildVniTwoCharPairs();
+
+    private static HashSet<string> BuildVniTwoCharPairs()
+    {
+        var set = new HashSet<string>(128, StringComparer.Ordinal);
+        for (int i = 0; i < VniWindowsChars.Length; i++)
+        {
+            if (VniWindowsChars[i].Length == 2) set.Add(VniWindowsChars[i]);
+        }
+        return set;
+    }
+
+    private static readonly char[] Win1252C1Map =
+    {
+        '\u20AC', '\u0081', '\u201A', '\u0192', '\u201E', '\u2026', '\u2020', '\u2021',
+        '\u02C6', '\u2030', '\u0160', '\u2039', '\u0152', '\u008D', '\u017D', '\u008F',
+        '\u0090', '\u2018', '\u2019', '\u201C', '\u201D', '\u2022', '\u2013', '\u2014',
+        '\u02DC', '\u2122', '\u0161', '\u203A', '\u0153', '\u009D', '\u017E', '\u0178'
+    };
+
+    private static char DecodeWin1252Byte(byte b) =>
+        b is >= 0x80 and <= 0x9F ? Win1252C1Map[b - 0x80] : (char)b;
+
+    private static bool IsLatin1ViUnicode(char c) =>
+        c is 'à' or 'á' or 'â' or 'ã' or 'è' or 'é' or 'ê' or 'ì' or 'í' or 'ò' or 'ó' or 'ô' or 'õ' or 'ù' or 'ú' or 'ý' or
+             'À' or 'Á' or 'Â' or 'Ã' or 'È' or 'É' or 'Ê' or 'Ì' or 'Í' or 'Ò' or 'Ó' or 'Ô' or 'Õ' or 'Ù' or 'Ú' or 'Ý';
+
+    private static bool IsStrongTcvn3Byte(char c) =>
+        c is '¡' or '¢' or '£' or '¤' or '¥' or '¦' or '§' or '¨' or '©' or 'ª' or '«' or '¬' or '\u00AD' or '®' or
+             'µ' or '¶' or '·' or '¸' or '¹' or '»' or '¼' or '½' or '¾' or 'Ç' or 'Ð' or '×' or 'Þ' or 'ß' or 'ç' or '÷' or 'þ';
+
+    /// <summary>
+    /// High-accuracy per-word / whole-text encoding detector (Unicode vs VNI Windows vs TCVN3 ABC).
+    /// Handles tricky Latin-1 overlaps like TCVN3 "ViÖt"/"thuèc"/"quû" vs VNI "ñeïp"/"söûa"/"nghóa" vs Unicode "hòa".
+    /// </summary>
+    public static CharacterEncodingType DetectEncoding(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return CharacterEncodingType.Unicode;
+
+        int n = text.Length;
+        for (int i = 0; i < n; i++)
+        {
+            char c = text[i];
+            if ((c >= '\u0102' && c <= '\u01B0') || (c >= '\u1EA0' && c <= '\u1EF9'))
+                return CharacterEncodingType.Unicode;
+        }
+
+        int vniScore = 0;
+        int tcvnScore = 0;
+        int nonUnicodeLatin1 = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            char ch = text[i];
+            if (ch >= '\u00A1' && ch <= '\u00FF' && !IsLatin1ViUnicode(ch))
+                nonUnicodeLatin1++;
+
+            if (IsStrongTcvn3Byte(ch))
+                tcvnScore += 4;
+
+            // Uppercase Latin-1 vowel byte immediately after lowercase ASCII letter -> TCVN3 ("ViÖt", "tiÕng", "lËp", "nghÜa")
+            if (i > 0 && text[i - 1] >= 'a' && text[i - 1] <= 'z' && ch >= '\u00C6' && ch <= '\u00DE')
+                tcvnScore += 4;
+
+            // TCVN3 'é'/'è' before consonant/vowel ("Céng", "héi", "muèn", "buån", "thuèc")
+            if ((ch == '\u00E9' || ch == '\u00E8') && i + 1 < n)
+            {
+                char nx = char.ToLowerInvariant(text[i + 1]);
+                if (nx is 'i' or 'o' or 'u' or 'y' or 'c' or 't' or 'p' or 'm' or 'n')
+                    tcvnScore += 3;
+            }
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            char c1 = text[i];
+            if (i + 1 < n)
+            {
+                string pair = text.Substring(i, 2);
+                if (VniTwoCharPairs.Contains(pair))
+                {
+                    char lb = char.ToLowerInvariant(c1);
+                    char c2 = text[i + 1];
+                    if (lb == 'u' && (c2 == '\u00FB' || c2 == '\u00DB') && i > 0 && char.ToLowerInvariant(text[i - 1]) == 'q')
+                    {
+                        // TCVN3 "quû" ("quỷ")
+                        tcvnScore += 3;
+                    }
+                    else if (lb == 'o' && c2 is 'à' or 'á' or 'ã' or 'À' or 'Á' or 'Ã' && i + 2 == n)
+                    {
+                        // Shared with Unicode "hòa/hóa" — weak VNI hint only
+                        vniScore += 1;
+                    }
+                    else
+                    {
+                        vniScore += 4;
+                        i++;
+                        continue;
+                    }
+                }
+            }
+
+            // VNI 'ñ'/'Ñ' at word start ("ñi", "ñeïp", "Ñoàng")
+            if ((c1 == '\u00F1' || c1 == '\u00D1') && (i == 0 || !char.IsLetter(text[i - 1])) && i + 1 < n)
+                vniScore += 4;
+
+            // VNI 'öô' / 'ÖÔ' ("ươ")
+            if ((c1 == '\u00F6' || c1 == '\u00D6') && i + 1 < n && (text[i + 1] == '\u00F4' || text[i + 1] == '\u00D4'))
+                vniScore += 5;
+
+            // VNI 'ngh' + ó/ò/æ ("nghóa", "nghò", "nghæ")
+            if (i >= 3 && c1 is '\u00F3' or '\u00F2' or '\u00E6' or '\u00D3' or '\u00D2' or '\u00C6' &&
+                char.ToLowerInvariant(text[i - 3]) == 'n' &&
+                char.ToLowerInvariant(text[i - 2]) == 'g' &&
+                char.ToLowerInvariant(text[i - 1]) == 'h')
+                vniScore += 4;
+
+            // VNI 'ö'/'Ö' (when no TCVN3 cue) followed by u/i/n/c/t/m/p
+            if ((c1 == '\u00F6' || c1 == '\u00D6') && tcvnScore == 0 && i + 1 < n)
+            {
+                char nx = char.ToLowerInvariant(text[i + 1]);
+                if (nx is 'u' or 'i' or 'n' or 'c' or 't' or 'm' or 'p')
+                    vniScore += 4;
+            }
+        }
+
+        if (vniScore >= 3 && vniScore > tcvnScore) return CharacterEncodingType.VniWindows;
+        if (tcvnScore >= 3 && tcvnScore >= vniScore) return CharacterEncodingType.Tcvn3Abc;
+        if (nonUnicodeLatin1 > 0) return vniScore > tcvnScore ? CharacterEncodingType.VniWindows : CharacterEncodingType.Tcvn3Abc;
+        return CharacterEncodingType.Unicode;
+    }
+
+    public static string ConvertMixedAuto(string input, CharacterEncodingType target, bool removeAccents = false)
+    {
+        if (string.IsNullOrEmpty(input)) return input;
+        var sb = new StringBuilder(input.Length);
+        int i = 0;
+        while (i < input.Length)
+        {
+            if (char.IsWhiteSpace(input[i])) { sb.Append(input[i++]); continue; }
+            int start = i;
+            while (i < input.Length && !char.IsWhiteSpace(input[i])) i++;
+            string word = input.Substring(start, i - start);
+            var detected = DetectEncoding(word);
+            string uniWord = detected == CharacterEncodingType.Unicode ? word : ToUnicode(word, detected);
+            if (removeAccents) uniWord = RemoveAccents(uniWord);
+            sb.Append(target == CharacterEncodingType.Unicode ? uniWord : FromUnicode(uniWord, target));
+        }
+        return sb.ToString();
+    }
+
+    public static string MapFontNameForEncoding(string fontName, CharacterEncodingType target)
+    {
+        if (string.IsNullOrWhiteSpace(fontName)) return fontName;
+        string trimmed = fontName.Trim();
+        string low = trimmed.ToLowerInvariant();
+
+        bool isSerif = low.Contains("time") || low.Contains("book") || low.Contains("roman") || low.Contains("centur") || low.Contains("cambria");
+        bool isMono = low.Contains("cour") || low.Contains("consol") || low.Contains("mono");
+        bool isTahoma = low.Contains("tahoma") || low.Contains("vari");
+        bool isLegacyTcvn = low.StartsWith(".vn", StringComparison.Ordinal);
+        bool isLegacyVni = low.StartsWith("vni-", StringComparison.Ordinal) || low.StartsWith("vni_", StringComparison.Ordinal) || low.StartsWith("vni ", StringComparison.Ordinal);
+
+        if (target == CharacterEncodingType.Tcvn3Abc)
+        {
+            if (isLegacyTcvn) return trimmed;
+            if (isMono) return ".VnCourierNew";
+            if (isTahoma) return ".VnTahoma";
+            return isSerif ? ".VnTime" : ".VnArial";
+        }
+        if (target == CharacterEncodingType.VniWindows)
+        {
+            if (isLegacyVni) return trimmed;
+            if (isMono) return "VNI-Courier";
+            if (isTahoma) return "VNI-Vari";
+            return isSerif ? "VNI-Times" : "VNI-Helve";
+        }
+        // Target is Unicode / modern charset: only map legacy .Vn* or VNI-* fonts to standard Unicode families
+        if (!isLegacyTcvn && !isLegacyVni) return trimmed;
+        if (isMono) return "Courier New";
+        if (isTahoma) return "Tahoma";
+        return isSerif ? "Times New Roman" : "Arial";
+    }
+
+    private static string ProcessRtfFontTable(
+        string rtf,
+        CharacterEncodingType target,
+        bool renameFonts,
+        Dictionary<int, CharacterEncodingType>? fontEncodingsOut)
+    {
+        if (string.IsNullOrEmpty(rtf)) return rtf;
+        int ftIdx = rtf.IndexOf(@"{\fonttbl", StringComparison.OrdinalIgnoreCase);
+        if (ftIdx < 0) return rtf;
+
+        int d = 0, ftEnd = -1;
+        for (int k = ftIdx; k < rtf.Length; k++)
+        {
+            if (rtf[k] == '\\' && k + 1 < rtf.Length) { k++; continue; }
+            if (rtf[k] == '{') d++;
+            else if (rtf[k] == '}' && --d == 0) { ftEnd = k + 1; break; }
+        }
+        if (ftEnd <= ftIdx) return rtf;
+
+        var outTbl = new StringBuilder(ftEnd - ftIdx + 32);
+        var nameBuf = new StringBuilder(48);
+        int depth = 0;
+        int entryFontId = -1;
+        int i = ftIdx;
+
+        void CommitEntryFontName()
+        {
+            if (nameBuf.Length == 0) return;
+            string rawName = nameBuf.ToString();
+            string trimmed = rawName.Trim();
+            if (entryFontId >= 0 && fontEncodingsOut != null && trimmed.Length > 0)
+            {
+                string low = trimmed.ToLowerInvariant();
+                if (low.StartsWith(".vn", StringComparison.Ordinal))
+                    fontEncodingsOut[entryFontId] = CharacterEncodingType.Tcvn3Abc;
+                else if (low.StartsWith("vni-", StringComparison.Ordinal) ||
+                         low.StartsWith("vni_", StringComparison.Ordinal) ||
+                         low.StartsWith("vni ", StringComparison.Ordinal))
+                {
+                    fontEncodingsOut[entryFontId] = CharacterEncodingType.VniWindows;
+                }
+            }
+            if (renameFonts && entryFontId >= 0 && trimmed.Length > 0)
+                outTbl.Append(MapFontNameForEncoding(trimmed, target));
+            else
+                outTbl.Append(rawName);
+            nameBuf.Clear();
+        }
+
+        while (i < ftEnd)
+        {
+            char c = rtf[i];
+
+            // Copy nested subgroups inside a font entry (e.g. {\*\panose ...}, {\*\falt ...}) verbatim!
+            if (depth >= 3)
+            {
+                if (c == '\\' && i + 1 < ftEnd) { outTbl.Append(c).Append(rtf[i + 1]); i += 2; continue; }
+                if (c == '{') depth++;
+                else if (c == '}') depth--;
+                outTbl.Append(c);
+                i++;
+                continue;
+            }
+
+            if (c == '{')
+            {
+                if (depth == 1) { entryFontId = -1; nameBuf.Clear(); }
+                else if (depth == 2) CommitEntryFontName();
+                depth++;
+                outTbl.Append(c);
+                i++;
+            }
+            else if (c == '}')
+            {
+                if (depth <= 2) { CommitEntryFontName(); entryFontId = -1; }
+                depth = Math.Max(0, depth - 1);
+                outTbl.Append(c);
+                i++;
+            }
+            else if (c == ';')
+            {
+                CommitEntryFontName();
+                if (depth == 1) entryFontId = -1;
+                outTbl.Append(';');
+                i++;
+            }
+            else if (c == '\\')
+            {
+                if (depth >= 1 && i + 3 < ftEnd && rtf[i + 1] == '\'' &&
+                    byte.TryParse(rtf.AsSpan(i + 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte hb))
+                {
+                    nameBuf.Append(DecodeWin1252Byte(hb));
+                    i += 4;
+                    continue;
+                }
+
+                CommitEntryFontName();
+                int ctrlStart = i++;
+                if (i < ftEnd && char.IsLetter(rtf[i]))
+                {
+                    int kwStart = i;
+                    while (i < ftEnd && char.IsLetter(rtf[i])) i++;
+                    ReadOnlySpan<char> kw = rtf.AsSpan(kwStart, i - kwStart);
+                    int numStart = i;
+                    if (i < ftEnd && (rtf[i] == '-' || char.IsDigit(rtf[i])))
+                    {
+                        if (rtf[i] == '-') i++;
+                        while (i < ftEnd && char.IsDigit(rtf[i])) i++;
+                    }
+                    if (kw.Equals("f", StringComparison.Ordinal) && i > numStart &&
+                        int.TryParse(rtf.AsSpan(numStart, i - numStart), NumberStyles.Integer, CultureInfo.InvariantCulture, out int fId))
+                    {
+                        entryFontId = fId;
+                    }
+                    if (i < ftEnd && rtf[i] == ' ') i++;
+                }
+                else if (i < ftEnd) i++;
+                outTbl.Append(rtf, ctrlStart, i - ctrlStart);
+            }
+            else if (c is '\r' or '\n')
+            {
+                outTbl.Append(c);
+                i++;
+            }
+            else
+            {
+                if (depth is 1 or 2 && entryFontId >= 0) nameBuf.Append(c);
+                else outTbl.Append(c);
+                i++;
+            }
+        }
+
+        if (!renameFonts) return rtf;
+        return string.Concat(rtf.AsSpan(0, ftIdx), outTbl.ToString(), rtf.AsSpan(ftEnd));
+    }
+
+    public static string RenameRtfFontTable(string rtf, CharacterEncodingType target) =>
+        ProcessRtfFontTable(rtf, target, renameFonts: true, fontEncodingsOut: null);
+
+    /// <summary>
+    /// Converts RTF documents containing mixed encodings per font (\fN: .VnTime, VNI-Times, Times New Roman) and per word,
+    /// handling real Microsoft Word {\*\panose} font tables and \ucN Unicode fallbacks cleanly!
+    /// </summary>
+    public static string ConvertMixedRtf(string rtf, CharacterEncodingType target, bool renameFonts = true, bool removeAccents = false)
+    {
+        if (string.IsNullOrEmpty(rtf)) return rtf;
+
+        var fontEncodings = new Dictionary<int, CharacterEncodingType>();
+        ProcessRtfFontTable(rtf, target, renameFonts: false, fontEncodingsOut: fontEncodings);
+
+        var result = new StringBuilder(rtf.Length);
+        var textBuf = new StringBuilder();
+        var fontStack = new Stack<int>();
+        var ucStack = new Stack<int>();
+        int currentFont = -1;
+        int currentUc = 1;
+        int i = 0, depth = 0, skipUntilDepth = -1;
+
+        void FlushRun()
+        {
+            if (textBuf.Length == 0) return;
+            string rawRun = textBuf.ToString();
+            string converted;
+            if (currentFont >= 0 && fontEncodings.TryGetValue(currentFont, out var fontSrc))
+            {
+                string uni = ToUnicode(rawRun, fontSrc);
+                if (removeAccents) uni = RemoveAccents(uni);
+                converted = target == CharacterEncodingType.Unicode ? uni : FromUnicode(uni, target);
+            }
+            else
+            {
+                converted = ConvertMixedAuto(rawRun, target, removeAccents);
+            }
+
+            AppendRtfEscapedString(result, converted, currentUc);
+            textBuf.Clear();
+        }
+
+        while (i < rtf.Length)
+        {
+            char c = rtf[i];
+            if (skipUntilDepth >= 0)
+            {
+                if (c == '\\' && i + 1 < rtf.Length) { result.Append(c).Append(rtf[i + 1]); i += 2; continue; }
+                if (c == '{') depth++;
+                else if (c == '}')
+                {
+                    depth--;
+                    if (depth < skipUntilDepth)
+                    {
+                        skipUntilDepth = -1;
+                        if (fontStack.Count > 0) currentFont = fontStack.Pop();
+                        if (ucStack.Count > 0) currentUc = ucStack.Pop();
+                    }
+                }
+                result.Append(c);
+                i++;
+                continue;
+            }
+
+            if (c == '{')
+            {
+                FlushRun();
+                fontStack.Push(currentFont);
+                ucStack.Push(currentUc);
+                depth++;
+                result.Append(c);
+                i++;
+                if (i < rtf.Length && rtf[i] == '\\')
+                {
+                    if (i + 1 < rtf.Length && rtf[i + 1] == '*') skipUntilDepth = depth;
+                    else
+                    {
+                        int kwStart = i + 1, kwEnd = kwStart;
+                        while (kwEnd < rtf.Length && char.IsLetter(rtf[kwEnd])) kwEnd++;
+                        if (kwEnd > kwStart)
+                        {
+                            ReadOnlySpan<char> kw = rtf.AsSpan(kwStart, kwEnd - kwStart);
+                            if (kw.Equals("fonttbl", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("colortbl", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("stylesheet", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("info", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("pict", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("listtable", StringComparison.OrdinalIgnoreCase) ||
+                                kw.Equals("listoverridetable", StringComparison.OrdinalIgnoreCase))
+                            {
+                                skipUntilDepth = depth;
+                            }
+                        }
+                    }
+                }
+            }
+            else if (c == '}')
+            {
+                FlushRun();
+                if (fontStack.Count > 0) currentFont = fontStack.Pop();
+                if (ucStack.Count > 0) currentUc = ucStack.Pop();
+                depth = Math.Max(0, depth - 1);
+                result.Append(c);
+                i++;
+            }
+            else if (c == '\\')
+            {
+                if (i + 3 < rtf.Length && rtf[i + 1] == '\'' &&
+                    byte.TryParse(rtf.AsSpan(i + 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b))
+                {
+                    textBuf.Append(DecodeWin1252Byte(b));
+                    i += 4;
+                    continue;
+                }
+                if (i + 2 < rtf.Length && rtf[i + 1] == 'u' && (char.IsDigit(rtf[i + 2]) || rtf[i + 2] == '-'))
+                {
+                    int start = i + 2;
+                    int end = start + (rtf[start] == '-' ? 1 : 0);
+                    while (end < rtf.Length && char.IsDigit(rtf[end])) end++;
+                    if (int.TryParse(rtf.AsSpan(start, end - start), NumberStyles.Integer, CultureInfo.InvariantCulture, out int uval))
+                    {
+                        textBuf.Append((char)(ushort)uval);
+                        i = end;
+                        if (i < rtf.Length && rtf[i] == ' ') i++;
+                        SkipRtfAnsiFallbackUnits(rtf, ref i, currentUc);
+                        continue;
+                    }
+                }
+
+                FlushRun();
+                int ctrlStart = i++;
+                if (i < rtf.Length && char.IsLetter(rtf[i]))
+                {
+                    int kwStart = i;
+                    while (i < rtf.Length && char.IsLetter(rtf[i])) i++;
+                    ReadOnlySpan<char> kw = rtf.AsSpan(kwStart, i - kwStart);
+                    int numStart = i;
+                    if (i < rtf.Length && (rtf[i] == '-' || char.IsDigit(rtf[i])))
+                    {
+                        if (rtf[i] == '-') i++;
+                        while (i < rtf.Length && char.IsDigit(rtf[i])) i++;
+                    }
+                    if (kw.Equals("f", StringComparison.Ordinal) && i > numStart &&
+                        int.TryParse(rtf.AsSpan(numStart, i - numStart), NumberStyles.Integer, CultureInfo.InvariantCulture, out int fNum))
+                    {
+                        currentFont = fNum;
+                    }
+                    else if (kw.Equals("uc", StringComparison.Ordinal) && i > numStart &&
+                             int.TryParse(rtf.AsSpan(numStart, i - numStart), NumberStyles.Integer, CultureInfo.InvariantCulture, out int ucVal))
+                    {
+                        currentUc = Math.Clamp(ucVal, 0, 8);
+                    }
+                    if (i < rtf.Length && rtf[i] == ' ') i++;
+                }
+                else if (i < rtf.Length) i++;
+                result.Append(rtf, ctrlStart, i - ctrlStart);
+            }
+            else if (c is '\r' or '\n') { FlushRun(); result.Append(c); i++; }
+            else { textBuf.Append(c); i++; }
+        }
+        FlushRun();
+
+        string finalRtf = result.ToString();
+        return renameFonts ? ProcessRtfFontTable(finalRtf, target, renameFonts: true, fontEncodingsOut: null) : finalRtf;
+    }
+
+    public static bool ConvertClipboardAuto(
+        CharacterEncodingType target,
+        bool preserveWordRtf,
+        bool renameFonts = true,
+        bool removeAccents = false)
+    {
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            try
+            {
+                var dataObj = System.Windows.Clipboard.GetDataObject();
+                if (dataObj == null) return false;
+
+                string? plain = null;
+                if (dataObj.GetDataPresent(System.Windows.DataFormats.UnicodeText))
+                    plain = dataObj.GetData(System.Windows.DataFormats.UnicodeText) as string;
+                else if (dataObj.GetDataPresent(System.Windows.DataFormats.Text))
+                    plain = dataObj.GetData(System.Windows.DataFormats.Text) as string;
+
+                if (string.IsNullOrEmpty(plain)) return false;
+
+                string convertedPlain = ConvertMixedAuto(plain, target, removeAccents);
+                var newData = new System.Windows.DataObject();
+                newData.SetData(System.Windows.DataFormats.UnicodeText, convertedPlain);
+                newData.SetData(System.Windows.DataFormats.Text, convertedPlain);
+
+                if (preserveWordRtf && dataObj.GetDataPresent(System.Windows.DataFormats.Rtf) &&
+                    dataObj.GetData(System.Windows.DataFormats.Rtf) is string rtf && !string.IsNullOrEmpty(rtf))
+                {
+                    string convertedRtf = ConvertMixedRtf(rtf, target, renameFonts, removeAccents);
+                    newData.SetData(System.Windows.DataFormats.Rtf, convertedRtf);
+                }
+
+                System.Windows.Clipboard.SetDataObject(newData, true);
+                return true;
+            }
+            catch
+            {
+                Thread.Sleep(35);
+            }
+        }
+        return false;
     }
 }

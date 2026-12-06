@@ -437,7 +437,7 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         btnCopyDonate.frame = NSRect(x: 506, y: 30, width: 130, height: 32)
         donateBox.addSubview(btnCopyDonate)
 
-        v.addSubview(makeLabel("Giai đoạn 1 → 13 (v\(RinSystemMacService.version)): Tối ưu Zero-Lag O(1) ComposeTable & MacroTable, tự ghép vần ươ hai chiều (nuwocs → nước, nguwoif → người), hỗ trợ gi+w (giwx → giữ), bảo vệ code arr[0], sửa VIQR '(', tự khôi phục từ tiếng Anh (win, law, teams...), bảng gõ tắt NSTableView trực quan và 130+ ca tự kiểm thử.",
+        v.addSubview(makeLabel("Lịch sử cập nhật (từ cũ → mới): v1.0.0 — Khởi tạo · v2.2.0 — Ra mắt macOS Universal (Intel & M1–M4) · v2.5.0 — GitHub RinPT95 · v2.6.0 — Hiệu năng Zero-Lag · v2.7.0 — Đồng bộ Windows 64/32-bit · v\(RinSystemMacService.version) (06/12/2026) — Nâng cấp toàn diện hiệu năng, công cụ RTF, Quản lý Font & Từ điển 201 cụm từ.",
                                frame: NSRect(x: 16, y: 16, width: 652, height: 82), size: 11.5, secondary: true))
 
         item.view = v

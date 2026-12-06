@@ -261,7 +261,14 @@ public static class CadFontEngine
 
         if (cad.AutoDetectFontEncoding && cad.SmartMicroStationAndAutoCad && hwnd != IntPtr.Zero)
         {
-            if (TryDetectFontHybrid(hwnd, cad, out string fName, out var fEnc))
+            string? comFont = TryQueryFontViaCom(processName);
+            CharacterEncodingType? comEnc = !string.IsNullOrWhiteSpace(comFont) ? ClassifyFontName(comFont, cad) : null;
+            if (comEnc.HasValue)
+            {
+                detectedFont = comFont!;
+                detectedEnc = comEnc.Value;
+            }
+            else if (TryDetectFontHybrid(hwnd, cad, out string fName, out var fEnc))
             {
                 detectedFont = fName;
                 detectedEnc = fEnc;
@@ -511,5 +518,119 @@ public static class CadFontEngine
             try { p.Dispose(); } catch { }
         }
         return (sb.ToString(), needsElevation);
+    }
+
+    public static bool IsOfficeProcess(string processName) =>
+        processName.Equals("winword.exe", StringComparison.OrdinalIgnoreCase) ||
+        processName.Equals("excel.exe", StringComparison.OrdinalIgnoreCase) ||
+        processName.Equals("powerpnt.exe", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsWordOrExcel(string processName) =>
+        processName.Equals("winword.exe", StringComparison.OrdinalIgnoreCase) ||
+        processName.Equals("excel.exe", StringComparison.OrdinalIgnoreCase);
+
+    public static string? TryQueryFontViaCom(string processName)
+    {
+        if (string.IsNullOrEmpty(processName)) return null;
+        try
+        {
+            if (processName.Equals("winword.exe", StringComparison.OrdinalIgnoreCase))
+                return QueryComPropertyChain(NativeMethods.TryGetActiveComObject("Word.Application"), releaseRoot: true, "Selection", "Font", "Name");
+            if (processName.Equals("excel.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                object? app = NativeMethods.TryGetActiveComObject("Excel.Application");
+                if (app == null) return null;
+                try
+                {
+                    return QueryComPropertyChain(app, releaseRoot: false, "ActiveCell", "Font", "Name")
+                        ?? QueryComPropertyChain(app, releaseRoot: false, "Selection", "Font", "Name");
+                }
+                finally
+                {
+                    ReleaseComSafe(app);
+                }
+            }
+            if (processName.Equals("powerpnt.exe", StringComparison.OrdinalIgnoreCase))
+                return QueryComPropertyChain(NativeMethods.TryGetActiveComObject("PowerPoint.Application"), releaseRoot: true, "ActiveWindow", "Selection", "TextRange", "Font", "Name");
+            if (processName.Equals("acad.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                object? app = NativeMethods.TryGetActiveComObject("AutoCAD.Application");
+                if (app == null) return null;
+                try
+                {
+                    return QueryComPropertyChain(app, releaseRoot: false, "ActiveDocument", "ActiveTextStyle", "FontFile")
+                        ?? QueryComPropertyChain(app, releaseRoot: false, "ActiveDocument", "ActiveTextStyle", "Name");
+                }
+                finally { ReleaseComSafe(app); }
+            }
+            if (processName.Equals("zwcad.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                object? app = NativeMethods.TryGetActiveComObject("ZWCAD.Application");
+                if (app == null) return null;
+                try
+                {
+                    return QueryComPropertyChain(app, releaseRoot: false, "ActiveDocument", "ActiveTextStyle", "FontFile")
+                        ?? QueryComPropertyChain(app, releaseRoot: false, "ActiveDocument", "ActiveTextStyle", "Name");
+                }
+                finally { ReleaseComSafe(app); }
+            }
+            if (processName.Equals("gcad.exe", StringComparison.OrdinalIgnoreCase))
+                return QueryComPropertyChain(NativeMethods.TryGetActiveComObject("GstarCAD.Application"), releaseRoot: true, "ActiveDocument", "ActiveTextStyle", "FontFile");
+            if (processName.Equals("bricscad.exe", StringComparison.OrdinalIgnoreCase))
+                return QueryComPropertyChain(NativeMethods.TryGetActiveComObject("BricscadApp.AcadApplication"), releaseRoot: true, "ActiveDocument", "ActiveTextStyle", "FontFile");
+        }
+        catch { }
+        return null;
+    }
+
+    private static void ReleaseComSafe(object? obj)
+    {
+        if (obj != null && System.Runtime.InteropServices.Marshal.IsComObject(obj))
+        {
+            try { System.Runtime.InteropServices.Marshal.ReleaseComObject(obj); } catch { }
+        }
+    }
+
+    private static string? QueryComPropertyChain(object? root, bool releaseRoot, params string[] chain)
+    {
+        if (root == null) return null;
+        var allocated = new List<object>(chain.Length + 1);
+        if (releaseRoot) allocated.Add(root);
+        object? cur = root;
+        try
+        {
+            for (int i = 0; i < chain.Length; i++)
+            {
+                if (cur == null) return null;
+                cur = cur.GetType().InvokeMember(chain[i], System.Reflection.BindingFlags.GetProperty, null, cur, null);
+                if (cur != null && System.Runtime.InteropServices.Marshal.IsComObject(cur))
+                    allocated.Add(cur);
+            }
+            if (cur is string s && !string.IsNullOrWhiteSpace(s))
+                return System.IO.Path.GetFileNameWithoutExtension(s.Trim());
+        }
+        catch { }
+        finally
+        {
+            for (int i = allocated.Count - 1; i >= 0; i--)
+                ReleaseComSafe(allocated[i]);
+        }
+        return null;
+    }
+
+    public static CadDetectionResult DetectOfficeFont(string processName, CadSettings cad, CharacterEncodingType defaultEncoding = CharacterEncodingType.Unicode)
+    {
+        if (!IsOfficeProcess(processName))
+            return new CadDetectionResult(false, processName, string.Empty, defaultEncoding, false, string.Empty);
+        string? fontName = TryQueryFontViaCom(processName);
+        if (!string.IsNullOrWhiteSpace(fontName))
+        {
+            // Any Office font that isn't legacy .Vn* (TCVN3) or VNI-* resolves back to defaultEncoding (Unicode),
+            // so switching from .VnTime to Aptos / Be Vietnam Pro / Calibri restores Unicode immediately!
+            var enc = ClassifyFontName(fontName, cad) ?? defaultEncoding;
+            return new CadDetectionResult(true, processName, fontName, enc, false,
+                $"✓ Office ({processName}) · Font [{fontName}] → {EncodingConverter.GetEncodingDisplayName(enc)}");
+        }
+        return new CadDetectionResult(false, processName, string.Empty, defaultEncoding, false, string.Empty);
     }
 }

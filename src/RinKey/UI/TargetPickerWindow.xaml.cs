@@ -19,8 +19,11 @@ public partial class TargetPickerWindow : Window
         {
             try
             {
+                bool dark = Application.Current is App a
+                    ? SystemService.ResolveShouldUseDarkTheme(a.Settings.ThemeMode)
+                    : SystemService.IsWindowsAppDarkMode();
                 var hwnd = new WindowInteropHelper(this).Handle;
-                NativeMethods.ApplyDarkTitleBar(hwnd, SystemService.IsWindowsAppDarkMode());
+                NativeMethods.ApplyDarkTitleBar(hwnd, dark);
             }
             catch { }
         };

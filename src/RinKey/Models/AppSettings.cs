@@ -62,7 +62,8 @@ public enum AppRuleAction
     ForceEnglish = 2,
     UseCustomEncoding = 3,
     UseImeMode = 4,
-    UseHookMode = 5
+    UseHookMode = 5,
+    UseClipboardMode = 6
 }
 
 public enum CadPresetMode
@@ -76,6 +77,26 @@ public enum CadPresetMode
     AutoCadUnicode = 5       // AutoCAD font Unicode (Arial / Times / ISOCP)
 }
 
+public enum EvRestoreMode
+{
+    Word = 0,
+    Sentence = 1
+}
+
+public enum TrayColorPreset
+{
+    Green = 0,
+    Blue = 1,
+    Red = 2
+}
+
+public class PhraseRuleEntry
+{
+    public string Wrong { get; set; } = string.Empty;
+    public string Right { get; set; } = string.Empty;
+    public bool Enabled { get; set; } = true;
+}
+
 public class CadSettings
 {
     public bool Enabled { get; set; } = true;
@@ -87,7 +108,7 @@ public class CadSettings
     public CharacterEncodingType FallbackEncoding { get; set; } = CharacterEncodingType.Tcvn3Abc;
     public CadPresetMode ActivePreset { get; set; } = CadPresetMode.FontAwareAuto;
     public string CadProcessNames { get; set; } = "ustation, microstation, bentley, acad, autocad, cadas, gcadas, famis, vlis, kland, mapedit, vietas, bricscad, zwcad, gstarcad, civil3d, revit, qgis";
-    public string CustomTcvn3FontPatterns { get; set; } = ".vn, tcvn, abc, vnsimli, vntxt, vnromans, vnsimple, vnstyle, vntime, vnarial, vnheli, vnavant, vn_vni, vncad, font 10, font 11, font 12";
+    public string CustomTcvn3FontPatterns { get; set; } = ".vn, tcvn, abc, vnsimli, vntxt, vnromans, vnsimple, vnstyle, vn-time, vntime, vnarial, vnheli, vnavant, vn_vni, vncad, font 10, font 11, font 12";
     public string CustomVniFontPatterns { get; set; } = "vni-, vni_, vni , vniromans, vnitxt, vnitime, vniheli";
 }
 
@@ -115,6 +136,7 @@ public class AppRule
         AppRuleAction.UseCustomEncoding => "🔣 Dùng bảng mã riêng",
         AppRuleAction.UseImeMode => "⌨ Chế độ IME",
         AppRuleAction.UseHookMode => "⚡ Chế độ Hook",
+        AppRuleAction.UseClipboardMode => "📋 Nhập qua Clipboard",
         _ => Action.ToString()
     };
 
@@ -126,6 +148,25 @@ public class AppRule
 
 public class CustomKeyMap
 {
+    private char _horn = 'w';
+    private char _breve = 'w';
+    private bool _hornSet;
+    private bool _breveSet;
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public char BreveHorn
+    {
+        get => '\0';
+        set
+        {
+            if (value != '\0')
+            {
+                if (!_hornSet) _horn = value;
+                if (!_breveSet) _breve = value;
+            }
+        }
+    }
+
     public char Acute { get; set; } = 's';      // Sắc
     public char Grave { get; set; } = 'f';      // Huyền
     public char HookAbove { get; set; } = 'r';  // Hỏi
@@ -135,7 +176,16 @@ public class CustomKeyMap
     public char CircumflexA { get; set; } = 'a';
     public char CircumflexE { get; set; } = 'e';
     public char CircumflexO { get; set; } = 'o';
-    public char BreveHorn { get; set; } = 'w';
+    public char Horn
+    {
+        get => _horn;
+        set { _horn = value == '\0' ? 'w' : value; _hornSet = true; }
+    }
+    public char Breve
+    {
+        get => _breve;
+        set { _breve = value == '\0' ? 'w' : value; _breveSet = true; }
+    }
     public char StrokeD { get; set; } = 'd';
 }
 
@@ -271,8 +321,8 @@ public class AppSettings
 
     public CustomKeyMap CustomKeys { get; set; } = new();
 
-    public HotkeyBinding ToggleEvHotkey { get; set; } = new() { Ctrl = true, Shift = true, VirtualKey = 0 };
-    public HotkeyBinding RestoreWordHotkey { get; set; } = new() { Ctrl = true, VirtualKey = 0x20 };
+    public HotkeyBinding ToggleEvHotkey { get; set; } = new() { Alt = true, VirtualKey = 0x5A };
+    public HotkeyBinding RestoreWordHotkey { get; set; } = new() { Ctrl = true, Shift = true, VirtualKey = 0x20 };
     public HotkeyBinding ToggleMechanismHotkey { get; set; } = new() { Shift = true, Alt = true, VirtualKey = 0 };
     public FunctionHotkeysConfig FunctionHotkeys { get; set; } = new();
 
@@ -289,4 +339,25 @@ public class AppSettings
 
     public CharacterEncodingType ConvertSourceEncoding { get; set; } = CharacterEncodingType.Tcvn3Abc;
     public CharacterEncodingType ConvertTargetEncoding { get; set; } = CharacterEncodingType.Unicode;
+
+    // === v2.7.0 & v2.8.0 Capabilities ===
+    public bool EnableBracketShortcut { get; set; } = true;
+    public bool DisableInPasswordFields { get; set; } = true;
+    public string RestoreExceptions { get; set; } = string.Empty;
+    public bool RestoreOnEvSwitch { get; set; } = true;
+    public EvRestoreMode EvRestoreMode { get; set; } = EvRestoreMode.Word;
+    public bool SpellUnderlineEnabled { get; set; } = true;
+    public bool SpellUnderlineInOffice { get; set; } = false;
+    public bool PhraseCheckEnabled { get; set; } = true;
+    public HotkeyBinding PhraseFixHotkey { get; set; } = new() { Ctrl = true, VirtualKey = 0x20 };
+    public bool ConvertAutoDetectSource { get; set; } = true;
+    public bool ConvertRenameFonts { get; set; } = true;
+    public bool ConvertRemoveDiacritics { get; set; } = false;
+    public HotkeyBinding ConvertSelectionHotkey { get; set; } = new() { Ctrl = true, Shift = true, VirtualKey = 0x78 };
+    public bool RemoteShortcutEnabled { get; set; } = true;
+    public bool RemoteShortcutUseClipboard { get; set; } = true;
+    public HotkeyBinding RemoteShortcutHotkey { get; set; } = new() { Ctrl = true, Shift = true, VirtualKey = 0x4D };
+    public string RemoteAppProcesses { get; set; } = "mstsc.exe, ultraviewer_desktop.exe, ultraviewer.exe, anydesk.exe, teamviewer.exe, rustdesk.exe, vncviewer.exe, msrdc.exe";
+    public bool AutoDetectOfficeFont { get; set; } = true;
+    public TrayColorPreset TrayIconPreset { get; set; } = TrayColorPreset.Green;
 }

@@ -78,20 +78,37 @@ public partial class TrayPopupWindow : Window
         var redBrush = (Brush)FindResource("RedEBrush");
         var redSubtle = (Brush)FindResource("RedESubtleBrush");
         var accentBrush = (Brush)FindResource("AccentBrush");
+        var accentSubtle = (Brush)FindResource("AccentSubtleBrush");
         var accentText = (Brush)FindResource("AccentTextBrush");
         var cardBrush = (Brush)FindResource("CardBrush");
         var textPrimary = (Brush)FindResource("TextPrimaryBrush");
 
+        Brush vPrimaryBrush = s.TrayIconPreset switch
+        {
+            TrayColorPreset.Blue => accentBrush,
+            TrayColorPreset.Red => redBrush,
+            _ => greenBrush
+        };
+        Brush vSubtleBrush = s.TrayIconPreset switch
+        {
+            TrayColorPreset.Blue => accentSubtle,
+            TrayColorPreset.Red => redSubtle,
+            _ => greenSubtle
+        };
+        Brush ePrimaryBrush = s.TrayIconPreset == TrayColorPreset.Red
+            ? new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69))
+            : redBrush;
+
         BtnPopupTheme.Content = isDark ? "☀" : "🌙";
-        BdPopupLiveState.Background = isV ? greenSubtle : redSubtle;
+        BdPopupLiveState.Background = isV ? vSubtleBrush : redSubtle;
         TxtPopupLiveState.Text = isV ? "● V" : "● E";
-        TxtPopupLiveState.Foreground = isV ? greenBrush : redBrush;
+        TxtPopupLiveState.Foreground = isV ? vPrimaryBrush : ePrimaryBrush;
 
         BtnModeV.Content = en ? "V · Vietnamese" : "V · Tiếng Việt";
         BtnModeE.Content = en ? "E · English" : "E · Tiếng Anh";
-        BtnModeV.Background = isV ? greenBrush : Brushes.Transparent;
+        BtnModeV.Background = isV ? vPrimaryBrush : Brushes.Transparent;
         BtnModeV.Foreground = isV ? Brushes.White : textPrimary;
-        BtnModeE.Background = !isV ? redBrush : Brushes.Transparent;
+        BtnModeE.Background = !isV ? ePrimaryBrush : Brushes.Transparent;
         BtnModeE.Foreground = !isV ? Brushes.White : textPrimary;
 
         bool isHook = s.Mechanism == EngineMechanism.Hook;
@@ -118,6 +135,10 @@ public partial class TrayPopupWindow : Window
         TxtSpellState.Text = s.SpellCheck ? (en ? "ON ✓" : "Đang bật ✓") : (en ? "OFF" : "Đang tắt");
         TxtMacroState.Text = s.MacroEnabled ? (en ? "ON ✓" : "Đang bật ✓") : (en ? "OFF" : "Đang tắt");
         TxtPerAppState.Text = s.AutoRememberPerAppState ? (en ? "ON ✓" : "Đang bật ✓") : (en ? "OFF" : "Đang tắt");
+
+        BtnOpenPhraseDict.Content = en ? "📖   Phrase Dictionary (201+ rules)..." : "📖   Từ điển 201 cụm từ Tiếng Việt...";
+        BtnOpenRemoteBox.Content = en ? "🌐   Remote Shortcut Box..." : "🌐   Gõ tắt từ xa (Remote Shortcut)...";
+        BtnOpenFontMgr.Content = en ? "🔤   Font Manager & Google Fonts..." : "🔤   Trình quản lý Font chữ...";
 
         BtnToggleGuiStyle.Content = s.UseModernGui
             ? (en ? "⇄   Switch to Compact View" : "⇄   Chuyển sang giao diện gọn")
@@ -178,6 +199,9 @@ public partial class TrayPopupWindow : Window
     private void BtnCardPerApp_Click(object sender, RoutedEventArgs e) { _app.Settings.AutoRememberPerAppState = !_app.Settings.AutoRememberPerAppState; _app.SaveAndRefreshAll(); RefreshState(); }
 
     private void BtnOpenCad_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowMainWindow(tabIndex: 4); }
+    private void BtnOpenPhrases_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowPhraseDictionaryDialog(_app.MainSettingsWindow); }
+    private void BtnOpenRemote_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowRemoteShortcutDialog(); }
+    private void BtnOpenFonts_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowMainWindow(tabIndex: 8); }
     private void BtnOpenConverter_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowMainWindow(tabIndex: 5); }
     private void BtnConvertClipboard_Click(object sender, RoutedEventArgs e) { Hide(); _app.RunClipboardConversion(); }
     private void BtnOpenMacro_Click(object sender, RoutedEventArgs e) { Hide(); _app.ShowMainWindow(tabIndex: 2); }
