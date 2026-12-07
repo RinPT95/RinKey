@@ -34,7 +34,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="22" Height="22" Margin="0,0,9,0"/>
                     <TextBlock Text="RinKey" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtTitleSubtitle" Text="  x64 · 2.8.1 · Dec 06 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtTitleSubtitle" Text="  x64 · 2.8.2 · Dec 07 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="4" Padding="6,1.5" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ZERO-LAG" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                     </Border>
@@ -1220,7 +1220,7 @@
                                     </Border>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock Text="Cập nhật trực tuyến từ GitHub Releases (TLS 1.3)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.8.1 · Dec 06 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.8.2 · Dec 07 2026" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -1235,10 +1235,10 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="RinKey" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <Border Background="{DynamicResource GreenVBrush}" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.8.1 · Open Source" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.8.2 · Open Source" FontSize="11" FontWeight="Bold" Foreground="White"/>
                                             </Border>
                                         </StackPanel>
-                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.8.1 · Dec 06 2026 · Phần mềm gõ Tiếng Việt mã nguồn mở cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.8.2 · Dec 07 2026 · Phần mềm gõ Tiếng Việt mã nguồn mở cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1293,8 +1293,8 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Full Chronological Version History Ordered from Oldest to Newest (v1.0.0 -> v2.8.1) -->
-                            <TextBlock x:Name="HdrVersionHistory" Text="🚀 Lịch sử cập nhật đầy đủ (Từ cũ tới mới: v1.0.0 → v2.8.1)" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,8"/>
+                            <!-- Full Chronological Version History Ordered from Oldest to Newest (v1.0.0 -> v2.8.2) -->
+                            <TextBlock x:Name="HdrVersionHistory" Text="🚀 Lịch sử cập nhật đầy đủ (Từ cũ tới mới: v1.0.0 → v2.8.2)" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,8"/>
 
                             <Border Style="{StaticResource SettingCard}" Padding="16,14">
                                 <StackPanel>
@@ -1424,18 +1424,27 @@
                                     </Grid>
                                     <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,10"/>
 
-                                    <!-- v2.8.1 (Newest — Highlighted at Bottom!) -->
+                                    <!-- v2.8.1 -->
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="v2.8.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Top"/>
+                                        <TextBlock Grid.Column="1" Text="06/12/2026" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Top"/>
+                                        <TextBlock Grid.Column="2" Text="Thu gọn bảng khay hệ thống dạng Menu con phân tầng bật ngang (Cascading Flyout Submenu) &amp; tự động dọn bộ nhớ đệm bản cũ trên ổ đĩa C (%TEMP%\.net\RinKey)." TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </Grid>
+                                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,10"/>
+
+                                    <!-- v2.8.2 (Newest — Highlighted at Bottom!) -->
                                     <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource GreenVBrush}" BorderThickness="1" CornerRadius="8" Padding="10,9">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <Border Grid.Column="0" Background="{DynamicResource GreenVBrush}" CornerRadius="5" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.8.1" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.8.2" FontSize="11" FontWeight="Bold" Foreground="White"/>
                                             </Border>
-                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="06/12/2026" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="07/12/2026" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                             <StackPanel Grid.Column="2">
-                                                <TextBlock Text="Thu gọn bảng khay hệ thống dạng Flyout Menu ngang &amp; Tự động dọn rác bản cũ trên ổ C:" TextWrapping="Wrap" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                                <TextBlock Text="Bản vá ổn định gõ Tiếng Việt liên tục trên trình duyệt &amp; ứng dụng (Hotfix):" TextWrapping="Wrap" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="18"
-                                                           Text="• Thiết kế lại danh sách 10 mục dưới khay hệ thống thành 3 nhóm Menu con phân tầng bật ngang (Cascading Flyout Submenu: Công cụ/Font/CAD · Gõ tắt/Từ điển · Hệ thống), giảm gần 40% chiều cao, tự động mở sang trái/phải không tràn mép màn hình.&#x0a;• Bổ sung cơ chế tự động quét ngầm &amp; nút 1 chạm dọn sạch các thư mục giải nén bản cũ (%TEMP%\.net\RinKey\...) và tệp cài đặt tạm để ổ đĩa C luôn nhẹ gọn khi nâng cấp phiên bản mới."/>
+                                                           Text="• Khắc phục triệt để lỗi bật 'Nhớ theo App' khiến khi bấm V/E từ khay hệ thống rồi quay lại trình duyệt (Opera Neon, Chrome, Edge...) tự lật ngược về Tiếng Anh dù bảng khay vẫn báo chữ V.&#x0a;• Bổ sung cơ chế tự phục hồi ngầm WH_KEYBOARD_LL (Self-Healing Watchdog) + tách hoàn toàn sự kiện gạch chân chính tả khỏi luồng Hook chống đứt kết nối phím sau khi xem video YouTube toàn màn hình / khóa máy; nhận diện đầy đủ mọi cửa sổ Chromium &amp; Firefox."/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>

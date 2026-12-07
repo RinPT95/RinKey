@@ -56,12 +56,16 @@ public sealed class KeyboardHookService : IDisposable
     private IntPtr _winEventHookId = IntPtr.Zero;
     private IntPtr _rawInputSinkHwnd = IntPtr.Zero;
 
+    private const uint WM_RINKEY_REHOOK = 0x8052;
+
     private Timer? _cadFontPollTimer;
+    private Timer? _hookWatchdogTimer;
     private volatile bool _isActiveWindowCad;
     private volatile bool _cadTimerActive;
     private IntPtr _activeHwnd = IntPtr.Zero;
 
     private volatile string _activeProcessName = string.Empty;
+    private volatile string _lastUserAppProcessName = string.Empty;
     private volatile string _activeWindowTitle = string.Empty;
     private volatile string _activeWindowClass = string.Empty;
     private IntPtr _cachedHkl = IntPtr.Zero;
@@ -106,6 +110,11 @@ public sealed class KeyboardHookService : IDisposable
     private volatile bool _isActiveWindowOffice;
     private volatile bool _isFullscreenGameActive;
     private volatile bool _appForceClipboard;
+    private volatile bool _spellOverlayVisible;
+    private long _lastKbdEventTick = Environment.TickCount64;
+    private long _lastRehookTick = Environment.TickCount64;
+    private long _lastFgSyncTick;
+    private long _lastFullscreenCheckTick;
     private readonly bool[] _physKeyDown = new bool[256];
     private readonly uint[] _physKeyTick = new uint[256];
     private readonly StringBuilder _englishBuffer = new(160);
@@ -139,6 +148,8 @@ public sealed class KeyboardHookService : IDisposable
         {
             if (_isRunning) return;
             _isRunning = true;
+            Volatile.Write(ref _lastKbdEventTick, Environment.TickCount64);
+            Volatile.Write(ref _lastRehookTick, Environment.TickCount64);
             _hookReadyEvent = new ManualResetEventSlim(false);
 
             _hookThread = new Thread(HookThreadMain)
@@ -154,7 +165,50 @@ public sealed class KeyboardHookService : IDisposable
             // Dormant by default (0.00% idle CPU!) — wakes ONLY while an AutoCAD / MicroStation window is active!
             _cadTimerActive = false;
             _cadFontPollTimer = new Timer(_ => PollActiveCadFontBackground(), null, Timeout.Infinite, Timeout.Infinite);
+            // Self-healing watchdog: silently re-installs WH_KEYBOARD_LL if Windows ever dropped it on LowLevelHooksTimeout / desktop switch
+            _hookWatchdogTimer = new Timer(_ => CheckHookWatchdog(), null, 12000, 12000);
             ScheduleRefreshActiveWindow(NativeMethods.GetForegroundWindow());
+        }
+    }
+
+    private void CheckHookWatchdog()
+    {
+        if (!_isRunning) return;
+        long now = Environment.TickCount64;
+        if (now - Volatile.Read(ref _lastKbdEventTick) >= 12000 &&
+            now - Volatile.Read(ref _lastRehookTick) >= 10000)
+        {
+            RequestHookRefresh();
+        }
+    }
+
+    public void RequestHookRefresh()
+    {
+        uint tid = _hookThreadId;
+        if (_isRunning && tid != 0)
+        {
+            NativeMethods.PostThreadMessage(tid, WM_RINKEY_REHOOK, IntPtr.Zero, IntPtr.Zero);
+        }
+    }
+
+    private void ReinstallKeyboardHookInPlace(IntPtr hMod)
+    {
+        if (!_isRunning || _kbdProc == null || _chordInProgress || _imeComposing)
+            return;
+
+        long now = Environment.TickCount64;
+        if (now - Volatile.Read(ref _lastRehookTick) < 1500)
+            return;
+
+        Volatile.Write(ref _lastRehookTick, now);
+        if (hMod == IntPtr.Zero) hMod = NativeMethods.GetModuleHandle(null);
+        IntPtr newHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_KEYBOARD_LL, _kbdProc, hMod, 0);
+        if (newHook != IntPtr.Zero)
+        {
+            IntPtr oldHook = _kbdHookId;
+            _kbdHookId = newHook;
+            if (oldHook != IntPtr.Zero)
+                NativeMethods.UnhookWindowsHookEx(oldHook);
         }
     }
 
@@ -203,6 +257,11 @@ public sealed class KeyboardHookService : IDisposable
 
         while (NativeMethods.GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
         {
+            if (msg.message == WM_RINKEY_REHOOK)
+            {
+                ReinstallKeyboardHookInPlace(hMod);
+                continue;
+            }
             if (msg.message == NativeMethods.WM_INPUT)
             {
                 HandleRawMouseInput(msg.lParam);
@@ -266,6 +325,9 @@ public sealed class KeyboardHookService : IDisposable
 
         if ((btnFlags & (NativeMethods.RI_MOUSE_LEFT_BUTTON_DOWN | NativeMethods.RI_MOUSE_RIGHT_BUTTON_DOWN)) != 0)
         {
+            if (Environment.TickCount64 - Volatile.Read(ref _lastKbdEventTick) >= 4000)
+                ReinstallKeyboardHookInPlace(IntPtr.Zero);
+
             lock (_engineLock)
             {
                 if (_imeComposing) CommitImeCompositionIfNeeded();
@@ -294,6 +356,8 @@ public sealed class KeyboardHookService : IDisposable
             _cadTimerActive = false;
             _cadFontPollTimer?.Dispose();
             _cadFontPollTimer = null;
+            _hookWatchdogTimer?.Dispose();
+            _hookWatchdogTimer = null;
 
             uint tid = _hookThreadId;
             if (tid != 0)
@@ -307,6 +371,24 @@ public sealed class KeyboardHookService : IDisposable
             _hookReadyEvent?.Dispose();
             _hookReadyEvent = null;
         }
+    }
+
+    public static bool IsShellTrayOrSelfWindow(string? proc, string? windowClass)
+    {
+        if (string.IsNullOrEmpty(proc)) return false;
+        if (proc.Equals("RinKey.exe", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!string.IsNullOrEmpty(windowClass) &&
+            (windowClass.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
+             windowClass.Equals("Shell_SecondaryTrayWnd", StringComparison.OrdinalIgnoreCase) ||
+             windowClass.Equals("NotifyIconOverflowWindow", StringComparison.OrdinalIgnoreCase) ||
+             windowClass.Contains("OverflowXamlIsland", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public void ResetEngineAndHook()
@@ -343,7 +425,12 @@ public sealed class KeyboardHookService : IDisposable
         _settings.VietnameseEnabled = enabled;
         _effectiveVietnamese = enabled;
 
-        string proc = _activeProcessName;
+        // When toggled via Tray Icon click (Shell_TrayWnd), TrayPopupWindow, or MainWindow (RinKey.exe),
+        // save per-app state under the user's active external application so switching back NEVER reverts V/E!
+        string curProc = _activeProcessName;
+        string curCls = _activeWindowClass;
+        string proc = IsShellTrayOrSelfWindow(curProc, curCls) ? _lastUserAppProcessName : curProc;
+
         // Offload lock acquisition, disk save, sound playback, and UI event dispatch off the hook thread!
         ThreadPool.UnsafeQueueUserWorkItem(_ =>
         {
@@ -398,6 +485,13 @@ public sealed class KeyboardHookService : IDisposable
 
     private int _cadPollBusy;
 
+    private void HideSpellOverlayOffThreadIfVisible()
+    {
+        if (!_spellOverlayVisible) return;
+        _spellOverlayVisible = false;
+        ThreadPool.UnsafeQueueUserWorkItem(_ => SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false), null);
+    }
+
     private void ClearHistoryAndPendingProbe()
     {
         _wordHistory.Clear();
@@ -406,7 +500,7 @@ public sealed class KeyboardHookService : IDisposable
         _macroTokenRaw.Clear();
         _macroTokenScreen.Clear();
         _activePhraseMatch = null;
-        SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+        HideSpellOverlayOffThreadIfVisible();
         Interlocked.Increment(ref _caretProbeGen);
         _pendingRehydratedWord = null;
         Interlocked.Exchange(ref _pendingRehydratedGen, -1);
@@ -505,6 +599,9 @@ public sealed class KeyboardHookService : IDisposable
     private void ForegroundWindowChangedCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
         int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
     {
+        if (Environment.TickCount64 - Volatile.Read(ref _lastKbdEventTick) >= 4000)
+            ReinstallKeyboardHookInPlace(IntPtr.Zero);
+
         lock (_engineLock)
         {
             if (_imeComposing) CommitImeCompositionIfNeeded();
@@ -535,12 +632,17 @@ public sealed class KeyboardHookService : IDisposable
             uint tid = NativeMethods.GetWindowThreadProcessId(hwnd, out _);
             _cachedHkl = NativeMethods.GetKeyboardLayout(tid);
             int langId = (int)((long)_cachedHkl & 0xFFFF);
-            _cachedIsStandardLatinLayout = langId is 0x0409 or 0x0809 or 0x042A;
+            _cachedIsStandardLatinLayout = (langId & 0x03FF) == 0x09 || langId == 0x042A;
 
             string proc = NativeMethods.GetProcessNameFromWindow(hwnd);
             string title = NativeMethods.GetWindowTitle(hwnd);
             string cls = NativeMethods.GetWindowClass(hwnd);
-            if (string.IsNullOrEmpty(proc)) return;
+            if (string.IsNullOrEmpty(proc))
+            {
+                _isCurrentAppExcluded = false;
+                _isFullscreenGameActive = false;
+                return;
+            }
 
             _activeProcessName = proc;
             _activeWindowTitle = title;
@@ -553,9 +655,17 @@ public sealed class KeyboardHookService : IDisposable
                 _macroTokenRaw.Clear();
                 _macroTokenScreen.Clear();
             }
+
+            bool isTrayOrSelf = IsShellTrayOrSelfWindow(proc, cls);
+            if (!isTrayOrSelf)
+            {
+                _lastUserAppProcessName = proc;
+            }
+
             var newEncoding = _settings.Encoding;
             var newMechanism = _settings.Mechanism;
-            bool desiredV = _settings.VietnameseEnabled;
+            // Preserve live V/E state when focusing RinKey UI or Windows System Tray so AutoRememberPerAppState NEVER hijacks user apps!
+            bool desiredV = isTrayOrSelf ? _effectiveVietnamese : _settings.VietnameseEnabled;
 
             if (_settings.UseImeForMetroApps && CompatibilityEngine.IsMetroApp(proc, cls))
                 newMechanism = EngineMechanism.Ime;
@@ -573,7 +683,7 @@ public sealed class KeyboardHookService : IDisposable
                 newMechanism = EngineMechanism.Hook;
             }
 
-            if (_settings.SpecialAppRulesEnabled)
+            if (!isTrayOrSelf && _settings.SpecialAppRulesEnabled)
             {
                 AppRule[] rulesSnapshot;
                 lock (SettingsService.StateSyncRoot) { rulesSnapshot = _settings.AppRules.ToArray(); }
@@ -614,7 +724,7 @@ public sealed class KeyboardHookService : IDisposable
                 }
             }
 
-            if (!_isCurrentAppExcluded && _settings.AutoRememberPerAppState)
+            if (!isTrayOrSelf && !_isCurrentAppExcluded && _settings.AutoRememberPerAppState)
             {
                 bool found;
                 bool rememberedV;
@@ -625,7 +735,7 @@ public sealed class KeyboardHookService : IDisposable
                 if (found) desiredV = rememberedV;
             }
 
-            if (proc.Equals("RinKey.exe", StringComparison.OrdinalIgnoreCase))
+            if (isTrayOrSelf)
             {
                 newEncoding = CharacterEncodingType.Unicode;
                 newMechanism = EngineMechanism.Hook;
@@ -719,6 +829,9 @@ public sealed class KeyboardHookService : IDisposable
             if (extraInfo == NativeMethods.RINKEY_INJECTED_SIGNATURE)
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
 
+            long nowTick = Environment.TickCount64;
+            Volatile.Write(ref _lastKbdEventTick, nowTick);
+
             int msg = unchecked((int)(long)wParam);
             bool isKeyDown = msg == NativeMethods.WM_KEYDOWN || msg == NativeMethods.WM_SYSKEYDOWN;
             bool isKeyUp = msg == NativeMethods.WM_KEYUP || msg == NativeMethods.WM_SYSKEYUP;
@@ -727,6 +840,26 @@ public sealed class KeyboardHookService : IDisposable
             uint evTime = (uint)Marshal.ReadInt32(lParam, 12);
             int vk = (int)vkCode;
             bool isModifierKey = vk is 0x10 or 0x11 or 0x12 or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5 or 0x5B or 0x5C;
+
+            // Self-heal if Windows ever missed EVENT_SYSTEM_FOREGROUND (e.g. after closing popups or WebView/child focus changes)
+            if (isKeyDown && !isModifierKey && (nowTick - _lastFgSyncTick) >= 250)
+            {
+                _lastFgSyncTick = nowTick;
+                IntPtr curFg = NativeMethods.GetForegroundWindow();
+                if (curFg != IntPtr.Zero && curFg != _activeHwnd)
+                {
+                    ScheduleRefreshActiveWindow(curFg);
+                }
+                else if (_isFullscreenGameActive && (nowTick - _lastFullscreenCheckTick) >= 1000)
+                {
+                    _lastFullscreenCheckTick = nowTick;
+                    if (!CompatibilityEngine.IsGame(_activeProcessName) &&
+                        !NativeMethods.IsWindowBorderlessFullscreen(curFg != IntPtr.Zero ? curFg : _activeHwnd))
+                    {
+                        _isFullscreenGameActive = false;
+                    }
+                }
+            }
 
             // Fullscreen Game Mode (~5ns fast bypass for all movement / WASD / Shift-sprint keys when Ctrl/Alt/Win are NOT held):
             if (_settings.GameModeEnabled && _isFullscreenGameActive && !isModifierKey)
@@ -740,15 +873,22 @@ public sealed class KeyboardHookService : IDisposable
                 }
             }
 
-            bool isAutoRepeat = false;
+            // Track key-repeat strictly for modifier-based hotkeys (e.g. holding Alt+Z) — NEVER block normal typing!
+            bool isHotkeyAutoRepeat = false;
             if ((uint)vk < 256u && !isModifierKey)
             {
                 if (isKeyDown)
                 {
-                    if (_physKeyDown[vk] && unchecked(evTime - _physKeyTick[vk]) < 1500u)
-                        isAutoRepeat = true;
-                    _physKeyDown[vk] = true;
-                    _physKeyTick[vk] = evTime;
+                    if (_physKeyDown[vk] && unchecked(evTime - _physKeyTick[vk]) < 450u)
+                    {
+                        isHotkeyAutoRepeat = true;
+                        _physKeyTick[vk] = evTime;
+                    }
+                    else
+                    {
+                        _physKeyDown[vk] = true;
+                        _physKeyTick[vk] = evTime;
+                    }
                 }
                 else if (isKeyUp)
                 {
@@ -823,7 +963,7 @@ public sealed class KeyboardHookService : IDisposable
             // 2. Fast-path for Explicit Modifier Shortcuts (Alt+Z, Ctrl+Space, Ctrl+Shift+F9, Ctrl+Shift+M, F1..F12)
             if (ctrl || alt || win)
             {
-                if (!isAutoRepeat)
+                if (!isHotkeyAutoRepeat)
                 {
                     if (ctrl && shift && alt && win)
                     {
@@ -915,19 +1055,6 @@ public sealed class KeyboardHookService : IDisposable
 
             if (_settings.GameModeEnabled && _isFullscreenGameActive)
                 return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
-
-            // 2a. Held-key auto-repeat suppression: never mutate diacritics when user holds a key down!
-            if (isAutoRepeat && vk != 0x08)
-            {
-                lock (_engineLock)
-                {
-                    if (_imeComposing) CommitImeCompositionIfNeeded();
-                    if (_engine.HasActiveWord) _engine.ResetWord(resetAutoCap: false);
-                    _macroTokenRaw.Clear();
-                    _macroTokenScreen.Clear();
-                }
-                return NativeMethods.CallNextHookEx(_kbdHookId, nCode, wParam, lParam);
-            }
 
             // 2b. Numpad digits/operators (0x60..0x6F): ALWAYS literal numbers (never trigger VNI tones!)
             if (vk >= 0x60 && vk <= 0x6F)
@@ -1766,7 +1893,7 @@ public sealed class KeyboardHookService : IDisposable
             _activePhraseMatch = match;
             if (!allowOverlay)
             {
-                SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+                HideSpellOverlayOffThreadIfVisible();
                 return;
             }
             string hint = $"{_settings.PhraseFixHotkey.ToDisplayString()} → {match.Replacement}";
@@ -1776,6 +1903,7 @@ public sealed class KeyboardHookService : IDisposable
                 if (NativeMethods.TryGetCaretScreenPosition(out var pt, allowWindowFallback: true) &&
                     Volatile.Read(ref _spellProbeGen) == myGen)
                 {
+                    _spellOverlayVisible = true;
                     SpellOverlayUpdated?.Invoke(hint, true, pt.X, pt.Y, true);
                 }
             }, null);
@@ -1796,6 +1924,7 @@ public sealed class KeyboardHookService : IDisposable
                     if (NativeMethods.TryGetCaretScreenPosition(out var pt, allowWindowFallback: false) &&
                         Volatile.Read(ref _spellProbeGen) == myGen)
                     {
+                        _spellOverlayVisible = true;
                         SpellOverlayUpdated?.Invoke(wordHint, false, pt.X, pt.Y, true);
                     }
                 }, null);
@@ -1803,7 +1932,7 @@ public sealed class KeyboardHookService : IDisposable
             }
         }
 
-        SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+        HideSpellOverlayOffThreadIfVisible();
     }
 
     private bool TryApplyActivePhraseFix()
@@ -1814,7 +1943,7 @@ public sealed class KeyboardHookService : IDisposable
             var m = _activePhraseMatch.Value;
             _activePhraseMatch = null;
             Interlocked.Increment(ref _spellProbeGen);
-            SpellOverlayUpdated?.Invoke(string.Empty, false, 0, 0, false);
+            HideSpellOverlayOffThreadIfVisible();
 
             int uniDeleteLen = m.Length + m.TrailingChars;
             if (_recentTypedBuffer.Length < uniDeleteLen) return false;

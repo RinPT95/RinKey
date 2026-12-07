@@ -492,8 +492,12 @@ public partial class App : Application
 
     private void SystemEvents_SessionSwitch(object sender, SessionSwitchEventArgs e)
     {
-        if (e.Reason == SessionSwitchReason.SessionUnlock && !IsExiting)
+        if (!IsExiting && e.Reason is SessionSwitchReason.SessionUnlock
+            or SessionSwitchReason.SessionLogon
+            or SessionSwitchReason.ConsoleConnect
+            or SessionSwitchReason.RemoteConnect)
         {
+            HookService?.RequestHookRefresh();
             Dispatcher.BeginInvoke(() =>
             {
                 if (_trayIcon != null) _trayIcon.Visible = true;

@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng toàn diện RinKey v2.8.1
+# Hướng dẫn sử dụng toàn diện RinKey v2.8.2
 
 RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở dành cho **Windows 10/11 (hỗ trợ cả 64-bit và 32-bit)** và **macOS 10.15+ (Intel & Apple Silicon M1–M4)**, kết hợp hiệu năng gõ phím Zero-Lag với bộ công cụ xử lý văn bản, chính tả cụm từ, chuyển mã RTF và quản lý font hằng ngày.
 
@@ -7,12 +7,12 @@ RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở dành cho **Win
 ## 1. Cài đặt & Chạy Portable
 
 ### Windows (64-bit & 32-bit)
-- **Bản Portable (Không cần cài đặt)**: Giải nén `RinKey_Portable_2.8.1_win-x64.zip` (hoặc `win-x86.zip` cho Windows 32-bit) ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy ngay tệp `RinKey.exe` duy nhất (đã đóng gói tự thân Self-Contained, không cần cài thêm .NET).
-- **Bộ cài đặt tự động**: Chạy `RinKey_Setup_2.8.1.exe` (64-bit) hoặc `RinKey_Setup_2.8.1_x86.exe` (32-bit). Trình cài đặt sẽ tự động đóng phiên bản cũ đang chạy (kể cả khi đang chạy quyền Administrator) và nâng cấp mượt mà.
+- **Bản Portable (Không cần cài đặt)**: Giải nén `RinKey_Portable_2.8.2_win-x64.zip` (hoặc `win-x86.zip` cho Windows 32-bit) ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy ngay tệp `RinKey.exe` duy nhất (đã đóng gói tự thân Self-Contained, không cần cài thêm .NET).
+- **Bộ cài đặt tự động**: Chạy `RinKey_Setup_2.8.2.exe` (64-bit) hoặc `RinKey_Setup_2.8.2_x86.exe` (32-bit). Trình cài đặt sẽ tự động đóng phiên bản cũ đang chạy (kể cả khi đang chạy quyền Administrator) và nâng cấp mượt mà.
 - Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
 ### macOS Universal
-1. Mở `RinKey_macOS_Universal_2.8.1.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
+1. Mở `RinKey_macOS_Universal_2.8.2.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
 2. Nếu macOS báo chưa xác minh nhà phát triển: chuột phải vào `RinKey.app` → **Open**, hoặc chạy trong Terminal: `xattr -cr /Applications/RinKey.app`.
 3. Mở RinKey → bấm **Cấp quyền Trợ năng** → bật công tắc **RinKey** trong *System Settings → Privacy & Security → Accessibility*.
 
@@ -121,7 +121,7 @@ Trong tab **🎯 Ứng dụng**:
 
 ## 11. Liên hệ, Lịch sử cập nhật & Ủng hộ tác giả
 
-- Xem đầy đủ lịch sử phát triển theo thứ tự **từ cũ tới mới (`v1.0.0 → v2.8.1`)** ngay trong tab **ⓘ Thông tin** hoặc tệp [`CHANGELOG.md`](CHANGELOG.md).
+- Xem đầy đủ lịch sử phát triển theo thứ tự **từ cũ tới mới (`v1.0.0 → v2.8.2`)** ngay trong tab **ⓘ Thông tin** hoặc tệp [`CHANGELOG.md`](CHANGELOG.md).
 - **Facebook tác giả**: https://www.facebook.com/rinnpham.81/
 - **Kho mã nguồn GitHub**: https://github.com/RinPT95/RinKey
 - **Donate ủng hộ Cafe ☕**: Ngân hàng **MB Bank** — Số tài khoản: **`6696669669`** — Chủ TK: **Tiến Phạm**

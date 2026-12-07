@@ -449,6 +449,16 @@ public static class SelfTestRunner
             {
                 try { if (System.IO.Directory.Exists(testBundleRoot)) System.IO.Directory.Delete(testBundleRoot, recursive: true); } catch { }
             }
+
+            // 21. v2.8.2: Typing Stability Regression (Opera Neon / Chromium Window Class Non-Game & Per-App Tray/Self Protection)
+            CheckBool("NonGame_OperaNeon(neon.exe)", true, CompatibilityEngine.IsBrowser("neon.exe") && CompatibilityEngine.IsNonGameProductivityOrRemoteApp("neon.exe", "Chrome_WidgetWin_1", defSettings));
+            CheckBool("NonGame_UnknownChromiumBrowser", true, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("custom_browser.exe", "Chrome_WidgetWin_1", defSettings));
+            CheckBool("NonGame_UnknownFirefoxFork", true, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("custom_gecko.exe", "MozillaWindowClass", defSettings));
+            CheckBool("KnownGame_SteamWebHelperStillGame", false, CompatibilityEngine.IsNonGameProductivityOrRemoteApp("steamwebhelper.exe", "Chrome_WidgetWin_1", defSettings));
+            CheckBool("TraySelfGuard_RinKeyExe", true, KeyboardHookService.IsShellTrayOrSelfWindow("RinKey.exe", "HwndWrapper[RinKey]"));
+            CheckBool("TraySelfGuard_ShellTrayWnd", true, KeyboardHookService.IsShellTrayOrSelfWindow("explorer.exe", "Shell_TrayWnd"));
+            CheckBool("TraySelfGuard_NormalExplorerFolder", false, KeyboardHookService.IsShellTrayOrSelfWindow("explorer.exe", "CabinetWClass"));
+            CheckBool("TraySelfGuard_OperaNeon", false, KeyboardHookService.IsShellTrayOrSelfWindow("neon.exe", "Chrome_WidgetWin_1"));
         }
 
         sw.Stop();

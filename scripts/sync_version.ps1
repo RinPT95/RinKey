@@ -9,7 +9,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VersionFile = Join-Path $RepoRoot "VERSION"
 
 if (-not (Test-Path $VersionFile)) {
-    [System.IO.File]::WriteAllText($VersionFile, "2.8.1`n", [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($VersionFile, "2.8.2`n", [System.Text.UTF8Encoding]::new($false))
 }
 
 $current = (Get-Content $VersionFile -Raw).Trim()

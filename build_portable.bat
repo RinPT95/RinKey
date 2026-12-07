@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 pushd "%~dp0"
 
-set "APP_VER=2.8.1"
+set "APP_VER=2.8.2"
 if exist "%~dp0VERSION" set /p APP_VER=<"%~dp0VERSION"
 title Build Ban Chay Doc Lap RinKey v%APP_VER% (x64 + x86)
 

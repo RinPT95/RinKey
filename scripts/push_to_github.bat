@@ -15,7 +15,7 @@ if not exist "%~dp0src\RinKey\RinKey.csproj" (
     )
 )
 
-set "CUR_VER=2.8.1"
+set "CUR_VER=2.8.2"
 if exist "VERSION" set /p CUR_VER=<"VERSION"
 title Cap Nhat Version va Day RinKey len GitHub (RinPT95)
 

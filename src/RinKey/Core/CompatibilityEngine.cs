@@ -20,14 +20,17 @@ public static class CompatibilityEngine
 {
     private static readonly HashSet<string> BrowserExes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe",
-        "vivaldi.exe", "coccoc.exe", "browser.exe", "sfive.exe", "arc.exe", "zen.exe"
+        "chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "opera_gx.exe",
+        "neon.exe", "comet.exe", "vivaldi.exe", "coccoc.exe", "browser.exe", "sfive.exe",
+        "arc.exe", "zen.exe", "centbrowser.exe", "thorium.exe", "yandex.exe", "whale.exe",
+        "maxthon.exe", "waterfox.exe", "floorp.exe", "librewolf.exe", "iron.exe", "slimjet.exe"
     };
 
     private static readonly HashSet<string> ElectronExes = new(StringComparer.OrdinalIgnoreCase)
     {
         "Code.exe", "Code - Insiders.exe", "Cursor.exe", "Windsurf.exe",
-        "Zalo.exe", "Discord.exe", "Slack.exe", "Notion.exe", "Obsidian.exe", "Telegram.exe"
+        "Zalo.exe", "Discord.exe", "Slack.exe", "Notion.exe", "Obsidian.exe", "Telegram.exe",
+        "ChatGPT.exe", "Claude.exe", "Perplexity.exe", "CapCut.exe", "Canva.exe", "Figma.exe", "Lark.exe"
     };
 
     private static readonly HashSet<string> MetroUwpExes = new(StringComparer.OrdinalIgnoreCase)
@@ -95,6 +98,8 @@ public static class CompatibilityEngine
     public static bool IsNonGameProductivityOrRemoteApp(string processName, string windowClass, AppSettings settings)
     {
         if (string.IsNullOrEmpty(processName)) return false;
+        if (KnownGameExes.Contains(processName)) return false;
+
         if (BrowserExes.Contains(processName) ||
             ElectronExes.Contains(processName) ||
             MetroUwpExes.Contains(processName) ||
@@ -105,6 +110,14 @@ public static class CompatibilityEngine
             CadFontEngine.IsAutoCad(processName) ||
             CadFontEngine.IsMicroStation(processName) ||
             MatchesProcessCsv(processName, settings.RemoteAppProcesses))
+        {
+            return true;
+        }
+
+        // Any Chromium / WebView2 / Electron / Firefox window class is a browser or desktop app (never a fullscreen game, even in YouTube F11!)
+        if (!string.IsNullOrEmpty(windowClass) &&
+            (windowClass.StartsWith("Chrome_WidgetWin", StringComparison.OrdinalIgnoreCase) ||
+             windowClass.Contains("MozillaWindowClass", StringComparison.OrdinalIgnoreCase)))
         {
             return true;
         }

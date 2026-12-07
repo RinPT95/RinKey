@@ -70,7 +70,7 @@ public static class SystemService
             if (v != null) return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
         }
         catch { }
-        return "2.8.1";
+        return "2.8.2";
     }
 
     private static string ResolveBuildDate()

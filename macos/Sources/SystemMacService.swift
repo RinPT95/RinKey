@@ -3,7 +3,7 @@ import ApplicationServices
 
 public final class RinSystemMacService {
     /// Single Source of Truth: dynamically read from Info.plist stamped from root VERSION file!
-    public static let version: String = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.8.1"
+    public static let version: String = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.8.2"
     public static let buildDate: String = (Bundle.main.infoDictionary?["RinBuildDate"] as? String) ?? "Dec 06 2026"
     public static let copyrightNotice = "Copyright © Tiến Phạm - Ban Quản lý dự án đầu tư xây dựng công trình Nông nghiệp TP. Đồng Nai"
     public static let facebookUrl = "https://www.facebook.com/rinnpham.81/"

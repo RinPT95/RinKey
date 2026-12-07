@@ -382,8 +382,8 @@ public partial class MainWindow : Window
 
         if (HdrVersionHistory != null)
             HdrVersionHistory.Text = en
-                ? "🚀 Full Version History (Oldest → Newest: v1.0.0 → v2.8.1)"
-                : "🚀 Lịch sử cập nhật đầy đủ (Từ cũ tới mới: v1.0.0 → v2.8.1)";
+                ? "🚀 Full Version History (Oldest → Newest: v1.0.0 → v2.8.2)"
+                : "🚀 Lịch sử cập nhật đầy đủ (Từ cũ tới mới: v1.0.0 → v2.8.2)";
     }
 
     private void UpdateResetHintText()

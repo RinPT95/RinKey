@@ -2,7 +2,7 @@
   <img src="src/RinKey/Assets/RinKey_Logo.png" alt="RinKey RV Logo" width="112" />
 </p>
 
-<h1 align="center">RinKey v2.8.1 — Bộ gõ Tiếng Việt Zero-Lag cho Windows (64-bit / 32-bit) & macOS</h1>
+<h1 align="center">RinKey v2.8.2 — Bộ gõ Tiếng Việt Zero-Lag cho Windows (64-bit / 32-bit) & macOS</h1>
 
 <p align="center">
   <a href="https://github.com/RinPT95/RinKey/actions/workflows/build-release.yml">
@@ -32,16 +32,16 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 
 | Nền tảng | Tệp tải về | Tương thích |
 | :--- | :--- | :--- |
-| **Windows 64-bit (Bộ cài đặt)** | `RinKey_Setup_2.8.1.exe` | Windows 10 / 11 (64-bit) — tự đóng bản cũ, tự khởi động âm thầm |
-| **Windows 32-bit (Bộ cài đặt)** | `RinKey_Setup_2.8.1_x86.exe` | Windows 32-bit / 64-bit — tương thích mọi máy văn phòng |
-| **Windows 64-bit (Portable)** | `RinKey_Portable_2.8.1_win-x64.zip` | Chạy ngay 1 tệp `RinKey.exe` duy nhất (Self-Contained, không cần cài .NET) |
-| **Windows 32-bit (Portable)** | `RinKey_Portable_2.8.1_win-x86.zip` | Chạy ngay 1 tệp `RinKey.exe` 32-bit duy nhất |
-| **macOS (Bộ cài đặt DMG)** | `RinKey_macOS_Universal_2.8.1.dmg` | **Mọi đời MacBook**: Intel (macOS 10.15+) & Apple Silicon (M1–M4) |
-| **macOS (App ZIP)** | `RinKey_macOS_Universal_2.8.1.zip` | Giải nén kéo `RinKey.app` vào `Applications` |
+| **Windows 64-bit (Bộ cài đặt)** | `RinKey_Setup_2.8.2.exe` | Windows 10 / 11 (64-bit) — tự đóng bản cũ, tự khởi động âm thầm |
+| **Windows 32-bit (Bộ cài đặt)** | `RinKey_Setup_2.8.2_x86.exe` | Windows 32-bit / 64-bit — tương thích mọi máy văn phòng |
+| **Windows 64-bit (Portable)** | `RinKey_Portable_2.8.2_win-x64.zip` | Chạy ngay 1 tệp `RinKey.exe` duy nhất (Self-Contained, không cần cài .NET) |
+| **Windows 32-bit (Portable)** | `RinKey_Portable_2.8.2_win-x86.zip` | Chạy ngay 1 tệp `RinKey.exe` 32-bit duy nhất |
+| **macOS (Bộ cài đặt DMG)** | `RinKey_macOS_Universal_2.8.2.dmg` | **Mọi đời MacBook**: Intel (macOS 10.15+) & Apple Silicon (M1–M4) |
+| **macOS (App ZIP)** | `RinKey_macOS_Universal_2.8.2.zip` | Giải nén kéo `RinKey.app` vào `Applications` |
 
 ---
 
-## 10 Điểm nổi bật của RinKey v2.8.1
+## 10 Điểm nổi bật của RinKey v2.8.2
 
 1. **Gõ tiếng Việt linh hoạt: Telex, VNI, VIQR & Kiểu gõ tự định nghĩa tách biệt**:
    - Hỗ trợ đầy đủ Telex, VNI, VIQR, Telex đơn giản 1/2, Telex+VNI và **Kiểu gõ tự định nghĩa 12 phím riêng biệt** cho từng dấu thanh (`s f r x j z`), dấu mũ (`â ê ô`), móc (`ơ ư`), trăng (`ă`) và chữ `đ`.
@@ -77,14 +77,14 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 ## Tài liệu hướng dẫn & Lịch sử cập nhật
 
 - 📘 **[Hướng dẫn sử dụng đầy đủ (HUONG_DAN_SU_DUNG.md)](HUONG_DAN_SU_DUNG.md)** — cài đặt, kiểu gõ, khôi phục E→V, từ điển 201 cụm từ, gõ tắt từ xa, CAD, chuyển mã RTF, quản lý Font.
-- 📝 **[Lịch sử cập nhật từ cũ tới mới (CHANGELOG.md)](CHANGELOG.md)** — đầy đủ toàn bộ các mốc phiên bản từ `v1.0.0` → `v2.8.1`.
+- 📝 **[Lịch sử cập nhật từ cũ tới mới (CHANGELOG.md)](CHANGELOG.md)** — đầy đủ toàn bộ các mốc phiên bản từ `v1.0.0` → `v2.8.2`.
 
 ---
 
 ## Biên dịch & Phát hành từ mã nguồn
 
 - **Windows**: Chạy **`build_portable.bat`** (biên dịch cả `win-x64` và `win-x86`), **`RUN_TEST_1CLICK.bat`** (chạy 230+ ca tự kiểm thử tự động) hoặc **`build_all.bat`** (đóng gói đầy đủ Setup + Portable).
-- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy tự kiểm thử và xuất `RinKey_macOS_Universal_2.8.1.dmg` & `.zip`.
+- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy tự kiểm thử và xuất `RinKey_macOS_Universal_2.8.2.dmg` & `.zip`.
 - **Đẩy lên GitHub & tự động build song song Windows (64/32-bit) + macOS**: Nháy đúp **`PUSH_TO_GITHUB_1CLICK.bat`**.
 
 ---

@@ -10,7 +10,7 @@
     #define MyAppVersion Trim(FileRead(VersionFile))
     #expr FileClose(VersionFile)
   #else
-    #define MyAppVersion "2.8.1"
+    #define MyAppVersion "2.8.2"
   #endif
 #endif
 #define MyAppName "RinKey"

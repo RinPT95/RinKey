@@ -1,4 +1,4 @@
-# Lịch sử cập nhật RinKey (Theo thứ tự từ cũ tới mới: v1.0.0 → v2.8.1)
+# Lịch sử cập nhật RinKey (Theo thứ tự từ cũ tới mới: v1.0.0 → v2.8.2)
 
 | Phiên bản | Ngày | Hạng mục cập nhật chính |
 | :--- | :--- | :--- |
@@ -16,11 +16,23 @@
 | **v2.6.0** | 04/12/2026 | Hoàn thiện giao diện Fluent 2 Hiện đại & Gọn nhẹ (Compact), cửa sổ nổi IME Composition và tự khôi phục từ tiếng Anh thông minh. |
 | **v2.7.0** | 05/12/2026 | Bổ sung khôi phục dấu `E → V`, từ điển 201 cụm từ hay sai, Quản lý Font & Google Fonts, Gõ tắt từ xa, bảo vệ ô mật khẩu, Office COM & hỗ trợ Windows 64-bit / 32-bit. |
 | **v2.8.0** | 06/12/2026 | Nâng cấp toàn diện hiệu năng Zero-Lag, tách phím Móc/Trăng Custom, khôi phục `E → V` `Alt+Z`, chuyển mã RTF trộn nhiều bảng mã & xác minh kép Google Fonts. |
-| **v2.8.1** | 06/12/2026 | **Thu gọn bảng khay hệ thống dạng Flyout Menu bật ngang (Cascading Submenu) & Tự động dọn rác bản cũ trên ổ đĩa C** (chi tiết bên dưới). |
+| **v2.8.1** | 06/12/2026 | Thu gọn bảng khay hệ thống dạng Flyout Menu bật ngang (`Cascading Submenu`) & tự động dọn rác bản cũ trên ổ đĩa C. |
+| **v2.8.2** | 07/12/2026 | **Bản vá ổn định gõ Tiếng Việt liên tục trên trình duyệt & ứng dụng (`Hotfix`)** (chi tiết bên dưới). |
 
 ---
 
-## Chi tiết cập nhật phiên bản mới nhất — v2.8.1 (06/12/2026)
+## Chi tiết cập nhật phiên bản mới nhất — v2.8.2 (07/12/2026)
+
+1. **Khắc phục lỗi tự mất Tiếng Việt khi bật `Nhớ theo App` (`AutoRememberPerAppState`)**:
+   - Khi người dùng nhấp chuột trái/phải vào biểu tượng khay hệ thống (`Shell_TrayWnd`) hoặc mở bảng bật lên `TrayPopupWindow` / `MainWindow` (`RinKey.exe`) để bật lại `V · Tiếng Việt`, phiên bản trước ghi trạng thái vào `RinKey.exe` / `explorer.exe` thay vì ứng dụng đang gõ, khiến ngay khi quay lại trình duyệt (Opera Neon, Chrome, Edge, Word...) bộ gõ tự động lật ngược về chế độ `E` dù khay hệ thống vẫn báo `● V`. Bản `v2.8.2` ánh xạ chính xác sang tiến trình làm việc gần nhất (`_lastUserAppProcessName`) và giữ nguyên trạng thái thực tế.
+2. **Nhận diện đầy đủ cửa sổ trình duyệt mới (`Opera Neon`, `Chromium`, `Firefox`) & Thoát toàn màn hình YouTube mượt mà**:
+   - Mở rộng nhận diện theo lớp cửa sổ Win32 (`Chrome_WidgetWin_*`, `MozillaWindowClass`) và danh sách trình duyệt (`neon.exe`, `opera_gx.exe`, `comet.exe`, `centbrowser.exe`, `thorium.exe`...) để chế độ Game toàn màn hình không bao giờ nhận nhầm khi xem video YouTube toàn màn hình, đồng thời tự kiểm tra lại trạng thái cửa sổ thực tế để mở khóa phím ngay khi thoát toàn màn hình trong cùng một cửa sổ.
+3. **Cơ chế tự phục hồi Hook bàn phím ngầm (`Self-Healing WH_KEYBOARD_LL Watchdog`) & Loại bỏ kẹt lặp phím**:
+   - Tách hoàn toàn thông báo ẩn gạch chân chính tả (`SpellOverlayUpdated`) ra khỏi luồng `WH_KEYBOARD_LL` (tránh mọi nguy cơ `LowLevelHooksTimeout` của Windows), kết hợp bộ canh gác tự động làm mới `WH_KEYBOARD_LL` khi nhấp chuột/đổi cửa sổ sau thời gian nghỉ hoặc mở khóa máy (`SessionUnlock`), và gỡ bỏ bộ lọc lặp phím gây đứt dấu Telex (`ee → ê`) khi mất sự kiện nhả phím.
+
+---
+
+## Chi tiết cập nhật phiên bản v2.8.1 (06/12/2026)
 
 1. **Menu khay hệ thống phân tầng bật ngang siêu gọn (`Cascading Flyout Submenu`)**:
    - Thu gọn danh sách 10 mục tác vụ dọc dưới khay hệ thống thành **3 nhóm Menu con bật ngang** (*Công cụ văn bản, Font & CAD* · *Gõ tắt & Từ điển 201 cụm từ* · *Hệ thống, Giao diện & Dọn ổ C*), giảm gần 40% chiều cao bảng điều khiển nhanh.
