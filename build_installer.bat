@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 pushd "%~dp0"
 
-set "APP_VER=2.8.0"
+set "APP_VER=2.8.1"
 if exist "%~dp0VERSION" set /p APP_VER=<"%~dp0VERSION"
 title Dong Goi Bo Cai Dat RinKey_Setup_%APP_VER%.exe
 

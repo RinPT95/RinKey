@@ -425,6 +425,30 @@ public static class SelfTestRunner
             var symOpt = new EngineOptions(InputMethodType.Custom, CharacterEncodingType.Unicode, true, true, true, false, symCk, enableBracketShortcut: true);
             Check("CustomSymbolReplay(du+o+'ng -> dương/đường)", "dướng", VietnameseEngine.ReplayRawSentence("du+o+'ng", in symOpt));
             Check("CustomBracketReplay(n][c' -> nước)", "nước", VietnameseEngine.ReplayRawSentence("n][c'", in symOpt));
+
+            // 20. v2.8.1: Safe C: Drive Stale .NET Single-File Bundle Cache Cleaner
+            string testBundleRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"rinkey_selftest_bundles_{Guid.NewGuid():N}");
+            try
+            {
+                string activeDir = System.IO.Path.Combine(testBundleRoot, "active_hash_current");
+                string staleDir1 = System.IO.Path.Combine(testBundleRoot, "old_hash_v270");
+                string staleDir2 = System.IO.Path.Combine(testBundleRoot, "old_hash_v280");
+                System.IO.Directory.CreateDirectory(activeDir);
+                System.IO.Directory.CreateDirectory(staleDir1);
+                System.IO.Directory.CreateDirectory(staleDir2);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(activeDir, "coreclr.dll"), new byte[1024]);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(staleDir1, "old1.dll"), new byte[2048]);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(staleDir2, "old2.dll"), new byte[4096]);
+
+                var (remCount, freedB) = Services.SystemService.CleanBundleRootSafe(testBundleRoot, activeDir + System.IO.Path.DirectorySeparatorChar, skipVeryRecent: false);
+                CheckBool("CleanCache_RemovesOnlyStaleDirs(2)", true, remCount == 2 && freedB == 6144);
+                CheckBool("CleanCache_PreservesActiveBundleDir", true, System.IO.Directory.Exists(activeDir) && System.IO.File.Exists(System.IO.Path.Combine(activeDir, "coreclr.dll")));
+                CheckBool("CleanCache_DeletesOldDirs", true, !System.IO.Directory.Exists(staleDir1) && !System.IO.Directory.Exists(staleDir2));
+            }
+            finally
+            {
+                try { if (System.IO.Directory.Exists(testBundleRoot)) System.IO.Directory.Delete(testBundleRoot, recursive: true); } catch { }
+            }
         }
 
         sw.Stop();

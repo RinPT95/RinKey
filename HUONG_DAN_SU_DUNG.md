@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng toàn diện RinKey v2.8.0
+# Hướng dẫn sử dụng toàn diện RinKey v2.8.1
 
 RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở dành cho **Windows 10/11 (hỗ trợ cả 64-bit và 32-bit)** và **macOS 10.15+ (Intel & Apple Silicon M1–M4)**, kết hợp hiệu năng gõ phím Zero-Lag với bộ công cụ xử lý văn bản, chính tả cụm từ, chuyển mã RTF và quản lý font hằng ngày.
 
@@ -7,12 +7,12 @@ RinKey là bộ gõ Tiếng Việt miễn phí, mã nguồn mở dành cho **Win
 ## 1. Cài đặt & Chạy Portable
 
 ### Windows (64-bit & 32-bit)
-- **Bản Portable (Không cần cài đặt)**: Giải nén `RinKey_Portable_2.8.0_win-x64.zip` (hoặc `win-x86.zip` cho Windows 32-bit) ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy ngay tệp `RinKey.exe` duy nhất (đã đóng gói tự thân Self-Contained, không cần cài thêm .NET).
-- **Bộ cài đặt tự động**: Chạy `RinKey_Setup_2.8.0.exe` (64-bit) hoặc `RinKey_Setup_2.8.0_x86.exe` (32-bit). Trình cài đặt sẽ tự động đóng phiên bản cũ đang chạy (kể cả khi đang chạy quyền Administrator) và nâng cấp mượt mà.
+- **Bản Portable (Không cần cài đặt)**: Giải nén `RinKey_Portable_2.8.1_win-x64.zip` (hoặc `win-x86.zip` cho Windows 32-bit) ra một thư mục cố định (ví dụ `D:\Apps\RinKey`) rồi chạy ngay tệp `RinKey.exe` duy nhất (đã đóng gói tự thân Self-Contained, không cần cài thêm .NET).
+- **Bộ cài đặt tự động**: Chạy `RinKey_Setup_2.8.1.exe` (64-bit) hoặc `RinKey_Setup_2.8.1_x86.exe` (32-bit). Trình cài đặt sẽ tự động đóng phiên bản cũ đang chạy (kể cả khi đang chạy quyền Administrator) và nâng cấp mượt mà.
 - Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
 ### macOS Universal
-1. Mở `RinKey_macOS_Universal_2.8.0.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
+1. Mở `RinKey_macOS_Universal_2.8.1.dmg`, kéo `RinKey.app` vào thư mục **Applications**.
 2. Nếu macOS báo chưa xác minh nhà phát triển: chuột phải vào `RinKey.app` → **Open**, hoặc chạy trong Terminal: `xattr -cr /Applications/RinKey.app`.
 3. Mở RinKey → bấm **Cấp quyền Trợ năng** → bật công tắc **RinKey** trong *System Settings → Privacy & Security → Accessibility*.
 
@@ -112,9 +112,16 @@ Trong tab **🎯 Ứng dụng**:
 
 ---
 
-## 10. Liên hệ, Lịch sử cập nhật & Ủng hộ tác giả
+## 10. Menu Khay hệ thống bật ngang (Flyout) & Dọn rác bản cũ trên ổ C
 
-- Xem đầy đủ lịch sử phát triển theo thứ tự **từ cũ tới mới (`v1.0.0 → v2.8.0`)** ngay trong tab **ⓘ Thông tin** hoặc tệp [`CHANGELOG.md`](CHANGELOG.md).
+- **Menu con phân tầng bật ngang (Cascading Flyout)**: Nhấp chuột phải vào biểu tượng **V / E** dưới khay hệ thống và rê chuột (hoặc bấm) vào 3 nhóm *Công cụ văn bản, Font & CAD*, *Gõ tắt & Từ điển 201 cụm từ*, *Hệ thống, Giao diện & Dọn ổ C* để mở menu bật ngang gọn gàng.
+- **Tự động giữ sạch ổ đĩa C**: Các bản Portable Single-File khi nâng cấp phiên bản mới thường giải nén thư viện `.NET` tạm vào `%TEMP%\.net\RinKey\<Mã_Hash>`. Từ bản **v2.8.1**, RinKey **tự động quét dọn ngầm** toàn bộ thư mục giải nén của các bản cũ ngay sau khi khởi động (hoặc bạn có thể bấm **🧹 Dọn rác bản cũ trên ổ C (.NET Temp)** trong menu khay hệ thống để kiểm tra dung lượng được giải phóng ngay lập tức).
+
+---
+
+## 11. Liên hệ, Lịch sử cập nhật & Ủng hộ tác giả
+
+- Xem đầy đủ lịch sử phát triển theo thứ tự **từ cũ tới mới (`v1.0.0 → v2.8.1`)** ngay trong tab **ⓘ Thông tin** hoặc tệp [`CHANGELOG.md`](CHANGELOG.md).
 - **Facebook tác giả**: https://www.facebook.com/rinnpham.81/
 - **Kho mã nguồn GitHub**: https://github.com/RinPT95/RinKey
 - **Donate ủng hộ Cafe ☕**: Ngân hàng **MB Bank** — Số tài khoản: **`6696669669`** — Chủ TK: **Tiến Phạm**

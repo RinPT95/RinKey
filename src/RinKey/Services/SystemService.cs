@@ -70,7 +70,7 @@ public static class SystemService
             if (v != null) return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
         }
         catch { }
-        return "2.8.0";
+        return "2.8.1";
     }
 
     private static string ResolveBuildDate()
@@ -591,5 +591,174 @@ public static class SystemService
             return (true, $"Đang khởi chạy bộ cài đặt RinKey v{latestVersion}{verifiedNote}...");
         }
         catch (Exception ex) { return (false, $"Tải bộ cài đặt thất bại: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Cleans stale .NET single-file extraction folders (%TEMP%\.net\RinKey\&lt;old_hash&gt;),
+    /// leftover update installers (%TEMP%\RinKey_Setup_*.exe), temp Task XMLs, and old crash dumps
+    /// while strictly preserving the currently running AppContext.BaseDirectory.
+    /// </summary>
+    public static (int RemovedCount, long FreedBytes) CleanStaleTempCache(bool silentAutoRun = false)
+    {
+        int totalRemoved = 0;
+        long totalFreed = 0;
+        string activeBase = NormalizeDirectoryPath(AppContext.BaseDirectory);
+
+        try
+        {
+            // 1. Clean stale .NET Single-File self-extract directories (%TEMP%\.net\RinKey\<BundleId>)
+            var candidateRoots = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string userTemp = Path.GetTempPath();
+            if (!string.IsNullOrWhiteSpace(userTemp))
+                candidateRoots.Add(Path.Combine(userTemp, ".net", "RinKey"));
+
+            string? customExtractRoot = Environment.GetEnvironmentVariable("DOTNET_BUNDLE_EXTRACT_BASE_DIR");
+            if (!string.IsNullOrWhiteSpace(customExtractRoot))
+                candidateRoots.Add(Path.Combine(customExtractRoot, "RinKey"));
+
+            foreach (string bundleRoot in candidateRoots)
+            {
+                var (rem, bytes) = CleanBundleRootSafe(bundleRoot, activeBase, silentAutoRun);
+                totalRemoved += rem;
+                totalFreed += bytes;
+            }
+
+            // 2. Clean leftover downloaded update installers & temporary Task Scheduler XML files in %TEMP%
+            if (!string.IsNullOrWhiteSpace(userTemp) && Directory.Exists(userTemp))
+            {
+                DateTime installerCutoff = silentAutoRun ? DateTime.UtcNow.AddMinutes(-15) : DateTime.UtcNow.AddSeconds(5);
+                foreach (string installerFile in Directory.EnumerateFiles(userTemp, "RinKey_Setup_*.exe"))
+                {
+                    try
+                    {
+                        var fi = new FileInfo(installerFile);
+                        if (fi.LastWriteTimeUtc <= installerCutoff)
+                        {
+                            long len = fi.Length;
+                            fi.Delete();
+                            totalRemoved++;
+                            totalFreed += len;
+                        }
+                    }
+                    catch { }
+                }
+
+                string ownTaskXml = $"rinkey_task_{Environment.ProcessId}.xml";
+                foreach (string xmlFile in Directory.EnumerateFiles(userTemp, "rinkey_task_*.xml"))
+                {
+                    try
+                    {
+                        if (string.Equals(Path.GetFileName(xmlFile), ownTaskXml, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        var fi = new FileInfo(xmlFile);
+                        long len = fi.Length;
+                        fi.Delete();
+                        totalRemoved++;
+                        totalFreed += len;
+                    }
+                    catch { }
+                }
+            }
+
+            // 3. Clean old WER crash dumps for RinKey.exe (%LOCALAPPDATA%\CrashDumps\RinKey.exe*.dmp)
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (!string.IsNullOrWhiteSpace(localAppData))
+            {
+                string crashDir = Path.Combine(localAppData, "CrashDumps");
+                if (Directory.Exists(crashDir))
+                {
+                    foreach (string dmp in Directory.EnumerateFiles(crashDir, "RinKey.exe*.dmp"))
+                    {
+                        try
+                        {
+                            var fi = new FileInfo(dmp);
+                            long len = fi.Length;
+                            fi.Delete();
+                            totalRemoved++;
+                            totalFreed += len;
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+        catch { }
+
+        return (totalRemoved, totalFreed);
+    }
+
+    internal static (int RemovedCount, long FreedBytes) CleanBundleRootSafe(string bundleRoot, string activeBaseDir, bool skipVeryRecent)
+    {
+        int removed = 0;
+        long freed = 0;
+        if (string.IsNullOrWhiteSpace(bundleRoot) || !Directory.Exists(bundleRoot))
+            return (0, 0);
+
+        string normActive = NormalizeDirectoryPath(activeBaseDir);
+        DateTime recentCutoff = DateTime.UtcNow.AddSeconds(-45);
+
+        foreach (string subDir in Directory.EnumerateDirectories(bundleRoot))
+        {
+            try
+            {
+                string normSub = NormalizeDirectoryPath(subDir);
+                if (string.IsNullOrEmpty(normSub))
+                    continue;
+
+                // Strictly protect currently running bundle directory (and any parent/child relationship)
+                if (!string.IsNullOrEmpty(normActive) &&
+                    (string.Equals(normSub, normActive, StringComparison.OrdinalIgnoreCase) ||
+                     normActive.StartsWith(normSub + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                     normSub.StartsWith(normActive + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                var di = new DirectoryInfo(subDir);
+                if (skipVeryRecent && di.LastWriteTimeUtc > recentCutoff)
+                    continue;
+
+                long dirBytes = MeasureDirectoryBytesSafe(di);
+                Directory.Delete(subDir, recursive: true);
+                if (!Directory.Exists(subDir))
+                {
+                    removed++;
+                    freed += dirBytes;
+                }
+            }
+            catch
+            {
+                // Locked by an active process or insufficient permission -> safely leave untouched
+            }
+        }
+
+        return (removed, freed);
+    }
+
+    private static string NormalizeDirectoryPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        try
+        {
+            return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch
+        {
+            return path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+    }
+
+    private static long MeasureDirectoryBytesSafe(DirectoryInfo dir)
+    {
+        long sum = 0;
+        try
+        {
+            foreach (var fi in dir.EnumerateFiles("*", SearchOption.AllDirectories))
+            {
+                try { sum += fi.Length; } catch { }
+            }
+        }
+        catch { }
+        return sum;
     }
 }

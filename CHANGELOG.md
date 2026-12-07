@@ -1,4 +1,4 @@
-# Lịch sử cập nhật RinKey (Theo thứ tự từ cũ tới mới: v1.0.0 → v2.8.0)
+# Lịch sử cập nhật RinKey (Theo thứ tự từ cũ tới mới: v1.0.0 → v2.8.1)
 
 | Phiên bản | Ngày | Hạng mục cập nhật chính |
 | :--- | :--- | :--- |
@@ -15,11 +15,22 @@
 | **v2.5.0** | 01/12/2026 | Đồng bộ kho GitHub chính thức `RinPT95/RinKey`, chuẩn hóa nhận diện thương hiệu & tối ưu thanh địa chỉ Chrome / Edge / Excel. |
 | **v2.6.0** | 04/12/2026 | Hoàn thiện giao diện Fluent 2 Hiện đại & Gọn nhẹ (Compact), cửa sổ nổi IME Composition và tự khôi phục từ tiếng Anh thông minh. |
 | **v2.7.0** | 05/12/2026 | Bổ sung khôi phục dấu `E → V`, từ điển 201 cụm từ hay sai, Quản lý Font & Google Fonts, Gõ tắt từ xa, bảo vệ ô mật khẩu, Office COM & hỗ trợ Windows 64-bit / 32-bit. |
-| **v2.8.0** | 06/12/2026 | **Bản nâng cấp toàn diện hiệu năng Zero-Lag, công cụ văn bản RTF & trải nghiệm người dùng** (chi tiết bên dưới). |
+| **v2.8.0** | 06/12/2026 | Nâng cấp toàn diện hiệu năng Zero-Lag, tách phím Móc/Trăng Custom, khôi phục `E → V` `Alt+Z`, chuyển mã RTF trộn nhiều bảng mã & xác minh kép Google Fonts. |
+| **v2.8.1** | 06/12/2026 | **Thu gọn bảng khay hệ thống dạng Flyout Menu bật ngang (Cascading Submenu) & Tự động dọn rác bản cũ trên ổ đĩa C** (chi tiết bên dưới). |
 
 ---
 
-## Chi tiết cập nhật phiên bản mới nhất — v2.8.0 (06/12/2026)
+## Chi tiết cập nhật phiên bản mới nhất — v2.8.1 (06/12/2026)
+
+1. **Menu khay hệ thống phân tầng bật ngang siêu gọn (`Cascading Flyout Submenu`)**:
+   - Thu gọn danh sách 10 mục tác vụ dọc dưới khay hệ thống thành **3 nhóm Menu con bật ngang** (*Công cụ văn bản, Font & CAD* · *Gõ tắt & Từ điển 201 cụm từ* · *Hệ thống, Giao diện & Dọn ổ C*), giảm gần 40% chiều cao bảng điều khiển nhanh.
+   - Tự động tính toán không gian màn hình để mở bảng con sang **bên trái** hoặc **bên phải** mượt mà, gắn cờ `WS_EX_NOACTIVATE` để bấm chọn hoặc bật/tắt ngay bên trong menu con không làm mất tiêu điểm cửa sổ chính.
+2. **Tự động dọn bộ nhớ đệm bản cũ trên ổ đĩa C (`%TEMP%\.net\RinKey`)**:
+   - Giải quyết triệt để hiện tượng mỗi lần chạy thử/cập nhật bản Portable Single-File mới làm phát sinh thêm thư mục giải nén ~145 MB trong `%TEMP%\.net\RinKey\<BundleHash>`: RinKey tự động quét ngầm sau khi khởi động 5 giây (bảo vệ tuyệt đối thư mục của tiến trình đang chạy) và bổ sung nút **🧹 Dọn rác bản cũ trên ổ C (.NET Temp)** ngay trong menu khay hệ thống để kiểm tra & giải phóng dung lượng tức thì.
+
+---
+
+## Chi tiết cập nhật phiên bản v2.8.0 (06/12/2026)
 
 1. **Gõ tiếng Việt linh hoạt & Tự định nghĩa tách biệt hoàn toàn**:
    - Tách riêng phím **Dấu móc (`ơ ư`)** và **Dấu trăng (`ă`)** trong kiểu gõ Tự định nghĩa (đầy đủ 12 phím riêng biệt cho 5 dấu thanh, xóa dấu, mũ `â ê ô`, móc `ơ ư`, trăng `ă`, gạch `đ`, vẫn tương thích ngược cấu hình `BreveHorn` cũ).

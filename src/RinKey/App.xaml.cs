@@ -233,6 +233,13 @@ public partial class App : Application
                     }
                 });
 
+            // Silent background cleanup of stale %TEMP%\.net\RinKey\<old_hash> single-file bundles (0ms startup impact)
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(5000).ConfigureAwait(false);
+                SystemService.CleanStaleTempCache(silentAutoRun: true);
+            });
+
             int snapIdx = Array.FindIndex(e.Args, a => a.Equals("--ui-snapshot", StringComparison.OrdinalIgnoreCase));
             if (snapIdx >= 0 && snapIdx + 1 < e.Args.Length)
             {
@@ -779,6 +786,53 @@ public partial class App : Application
         enc.Save(fs);
     }
 
+    private static void SaveTrayFlyoutPng(TrayPopupWindow tray, int groupIndex, bool darkBackdrop, string outPath)
+    {
+        tray.Show();
+        tray.OpenFlyoutForSnapshot(groupIndex);
+        tray.UpdateLayout();
+
+        var flyoutBd = tray.GetActiveFlyoutBorder(groupIndex);
+        flyoutBd?.Measure(new Size(440, 400));
+        flyoutBd?.Arrange(new Rect(0, 0, flyoutBd.DesiredSize.Width, flyoutBd.DesiredSize.Height));
+        flyoutBd?.UpdateLayout();
+
+        double trayW = Math.Max(346, tray.ActualWidth);
+        double trayH = Math.Max(410, tray.ActualHeight);
+        double flyW = flyoutBd?.ActualWidth > 10 ? flyoutBd.ActualWidth : 300;
+        double flyH = flyoutBd?.ActualHeight > 10 ? flyoutBd.ActualHeight : 195;
+        double canvasW = flyW + trayW + 34;
+        double canvasH = Math.Max(trayH + 24, 450);
+
+        var dv = new System.Windows.Media.DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            var bgColor = darkBackdrop
+                ? System.Windows.Media.Color.FromRgb(0x0B, 0x11, 0x20)
+                : System.Windows.Media.Color.FromRgb(0xE2, 0xE8, 0xF0);
+            dc.DrawRectangle(new System.Windows.Media.SolidColorBrush(bgColor), null, new Rect(0, 0, canvasW, canvasH));
+            if (flyoutBd != null)
+            {
+                double flyY = Math.Clamp(trayH - flyH - 54, 16, canvasH - flyH - 12);
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(flyoutBd) { Stretch = System.Windows.Media.Stretch.None },
+                    null, new Rect(14, flyY, flyW, flyH));
+            }
+            dc.DrawRectangle(new System.Windows.Media.VisualBrush(tray) { Stretch = System.Windows.Media.Stretch.None },
+                null, new Rect(14 + flyW + 6, 12, trayW, trayH));
+        }
+
+        int pxW = (int)Math.Ceiling(canvasW * 1.5);
+        int pxH = (int)Math.Ceiling(canvasH * 1.5);
+        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pxW, pxH, 144, 144, System.Windows.Media.PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        using var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write);
+        enc.Save(fs);
+        tray.HidePopup();
+    }
+
     private async Task RunUiSnapshotSuiteAsync(string outDir)
     {
         var origTheme = Settings.ThemeMode;
@@ -788,39 +842,29 @@ public partial class App : Application
             await Task.Delay(350);
             if (MainSettingsWindow == null) { ExitApplication(); return; }
 
-            // 1. Light Theme: Typing + Custom 12-Key Panel, Hotkeys (6 cards + F1-F12), Converter (RTF Font Rename + Strip Accents)
+            // 1. Light Theme: Tray Flyout (Tools Submenu)
             Settings.ThemeMode = AppThemeMode.Light;
             ApplyTheme();
             MainSettingsWindow.RefreshDynamicVisuals();
-            MainSettingsWindow.SetSnapshotState(0, scrollBottom: false, showCustomKeys: true);
-            await Task.Delay(180);
-            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_typing.png"));
+            if (TrayPopup != null)
+            {
+                await Task.Delay(120);
+                SaveTrayFlyoutPng(TrayPopup, groupIndex: 0, darkBackdrop: false, Path.Combine(outDir, "rinkey_v281_light_tray_flyout.png"));
+            }
 
-            MainSettingsWindow.SetSnapshotState(1, scrollBottom: false, showCustomKeys: false);
-            await Task.Delay(150);
-            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_hotkeys.png"));
-
-            MainSettingsWindow.SetSnapshotState(5, scrollBottom: false, showCustomKeys: false);
-            await Task.Delay(150);
-            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_light_converter.png"));
-
-            // 2. Dark Theme: Font Manager, About + Chronological History (v1.0.0 -> v2.8.0), and PhraseDictionaryWindow
+            // 2. Dark Theme: Tray Flyout (System + C: Cache Cleaner Submenu) & About History (v1.0.0 -> v2.8.1)
             Settings.ThemeMode = AppThemeMode.Dark;
             ApplyTheme();
             MainSettingsWindow.RefreshDynamicVisuals();
-            MainSettingsWindow.SetSnapshotState(8, scrollBottom: false, showCustomKeys: false);
-            await Task.Delay(450);
-            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_dark_fonts.png"));
+            if (TrayPopup != null)
+            {
+                await Task.Delay(120);
+                SaveTrayFlyoutPng(TrayPopup, groupIndex: 2, darkBackdrop: true, Path.Combine(outDir, "rinkey_v281_dark_tray_flyout.png"));
+            }
 
             MainSettingsWindow.SetSnapshotState(7, scrollBottom: true, showCustomKeys: false);
             await Task.Delay(200);
-            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v280_dark_about_history.png"));
-
-            var phraseWin = new PhraseDictionaryWindow { WindowStartupLocation = WindowStartupLocation.CenterScreen };
-            phraseWin.Show();
-            await Task.Delay(220);
-            SaveWindowPng(phraseWin, Path.Combine(outDir, "rinkey_v280_dark_phrases_dialog.png"));
-            phraseWin.Close();
+            SaveWindowPng(MainSettingsWindow, Path.Combine(outDir, "rinkey_v281_dark_about_history.png"));
         }
         catch (Exception ex)
         {
