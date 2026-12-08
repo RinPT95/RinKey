@@ -1,0 +1,84 @@
+# Lịch sử cập nhật RinKey (Theo thứ tự từ cũ tới mới: v1.0.0 → v2.8.3)
+
+| Phiên bản | Ngày | Hạng mục cập nhật chính |
+| :--- | :--- | :--- |
+| **v1.0.0** | 25/11/2026 | Phiên bản khởi tạo RinKey cho Windows: Hỗ trợ Telex, VNI, VIQR, 18 bảng mã Tiếng Việt, khay hệ thống V/E và giao diện Sáng / Tối (Dark Mode). |
+| **v1.1.0** | 28/11/2026 | Bổ sung bộ phím tắt chức năng nhanh `F1–F12`, bảng gõ tắt đa dòng tự khớp chữ HOA/thường và quy tắc riêng theo từng ứng dụng (`.exe`). |
+| **v1.2.0** | 28/11/2026 | Nâng cấp cơ chế gửi phím nguyên tử `SendInput` 1 lần chống nuốt ký tự và bổ sung thông tin tác giả & mục Donate ủng hộ. |
+| **v1.3.0** | 28/11/2026 | Chuẩn hóa ngữ âm đặt dấu tự do ở cuối từ (`ươ`, `gi+w`, `qu/gi`) và ra mắt Tab chuyên dụng CAD / MicroStation (`V7/SE/V8i/CE`). |
+| **v1.4.0** | 29/11/2026 | Hoàn nguyên phím đúp thông minh (`ww → w`, `aa → a`, `ss → s`, `[[ → [`) & bỏ dấu tự do cho từ đã gõ trước đó khi lùi con trỏ. |
+| **v2.0.0** | 29/11/2026 | Tách luồng `WH_KEYBOARD_LL` ưu tiên cao độc lập khỏi UI, tự khởi động cùng Windows không hỏi UAC (Task Scheduler) & tích hợp GitHub Actions CI/CD. |
+| **v2.1.0** | 29/11/2026 | Gia cố an toàn đa luồng lock-free cho bảng gõ tắt `O(1)`, tự phục hồi Hook sau chế độ Sleep/Hibernate & khởi động âm thầm `--minimized`. |
+| **v2.2.0** | 29/11/2026 | Tối ưu tương phản giao diện ComboBox/DataGrid ở chế độ Tối & ra mắt bản macOS Universal (Intel & Apple Silicon `M1–M4`). |
+| **v2.3.0** | 29/11/2026 | Tối ưu tốc độ gõ Turbo: Thay `WH_MOUSE_LL` bằng Win32 Raw Input chuột bất đồng bộ `0ms` & luồng macOS `CFRunLoop` độc lập. |
+| **v2.4.0** | 29/11/2026 | Mở rộng hỗ trợ bản vẽ MicroStation V8, tự đồng bộ tệp nguồn `VERSION` duy nhất & cơ chế nâng cấp trình cài đặt Admin-Safe. |
+| **v2.5.0** | 01/12/2026 | Đồng bộ kho GitHub chính thức `RinPT95/RinKey`, chuẩn hóa nhận diện thương hiệu & tối ưu thanh địa chỉ Chrome / Edge / Excel. |
+| **v2.6.0** | 04/12/2026 | Hoàn thiện giao diện Fluent 2 Hiện đại & Gọn nhẹ (Compact), cửa sổ nổi IME Composition và tự khôi phục từ tiếng Anh thông minh. |
+| **v2.7.0** | 05/12/2026 | Bổ sung khôi phục dấu `E → V`, từ điển 201 cụm từ hay sai, Quản lý Font & Google Fonts, Gõ tắt từ xa, bảo vệ ô mật khẩu, Office COM & hỗ trợ Windows 64-bit / 32-bit. |
+| **v2.8.0** | 06/12/2026 | Nâng cấp hiệu năng lõi, tách phím Móc/Trăng Custom, khôi phục `E → V` `Alt+Z`, chuyển mã RTF trộn nhiều bảng mã & xác minh kép Google Fonts. |
+| **v2.8.1** | 06/12/2026 | Thu gọn bảng khay hệ thống dạng Flyout Menu bật ngang (`Cascading Submenu`) & tự động dọn rác bản cũ trên ổ đĩa C. |
+| **v2.8.2** | 07/12/2026 | Bản vá ổn định gõ Tiếng Việt liên tục trên trình duyệt & ứng dụng (`Hotfix`). |
+| **v2.8.3** | 08/12/2026 | **Kiến trúc giao diện 2026 Bento 3D Glassmorphism, Logo `RV` mới, đồng bộ 3 bề mặt & sửa dứt điểm nhận diện phím trên Chrome / đa ứng dụng** (chi tiết bên dưới). |
+
+---
+
+## Chi tiết cập nhật phiên bản mới nhất — v2.8.3 (08/12/2026)
+
+1. **Kiến trúc giao diện 2026 Bento 3D Glassmorphism & Logo `RV` mới**:
+   - Thiết kế lại toàn bộ hệ thống màu sắc 4 lớp **Deep Slate (`#0B0F17`, `#131924`, `#1A2230`, `#232D3F`)** kết hợp **Adaptive Light Mode (`#F8FAFC` / `#FFFFFF`)** đạt chuẩn tương phản chống chói **WCAG 2.1 AA** và hiệu ứng viền sáng **1px Rim Lighting**.
+   - Thay mới hoàn toàn bộ nhận diện thương hiệu với **Logo `RV` 3D Glassmorphism** sắc nét trên cả Windows (`.ico`, `.png`, `.svg`) và macOS (`AppIcon.icns`) cùng bộ **16 biểu tượng vector 3D Glassmorphism `po:Freeze="True"`** tốn 0 byte cấp phát lúc chạy.
+   - Chuyển cấu trúc thanh điều hướng bên trái sang `<Grid>` 2 hàng co giãn thông minh để thẻ **`Ứng dụng: RinKey`** luôn hiển thị trọn vẹn, không bao giờ bị khuất khi thu nhỏ (`780x550`), phóng to hay ở màn hình DPI `125%–200%`.
+2. **Đồng bộ 3 bề mặt tương tác & Tinh gọn thuật ngữ (`Vie / Eng`)**:
+   - Đồng bộ thống nhất 3 bề mặt: **Dashboard mở rộng**, **Mini Flyout** (Click chuột trái vào khay hệ thống) và **Custom Glassmorphic Context Menu** (Click chuột phải vào khay hệ thống, tự động lật menu con thông minh khi sát mép màn hình đa màn hình High-DPI; bấm chuột giữa chuyển nhanh `Vie ↔ Eng`).
+   - Tinh gọn nhãn chế độ thành **`V · Vie` / `E · Eng`**, rút gọn mục **`Cập nhật phần mềm`**, ẩn các nhãn kỹ thuật rườm rà trên giao diện (nhưng vẫn giữ 100% tính năng chạy nền gồm lõi tốc độ cao, khởi động âm thầm `--minimized` và xác minh kép `SHA-256` + `OFL` khi tải Google Fonts) và cô đọng bảng **Lịch sử cập nhật** theo 5 giai đoạn súc tích.
+3. **Sửa dứt điểm lỗi nhận diện phím ban đầu trên Chrome & Đồng bộ `Vie / Eng` tức thì trên mọi ứng dụng**:
+   - Bổ sung cơ chế đồng bộ cửa sổ tiền cảnh tức thì `SyncForegroundWindowFast` (`O(1)`, `< 0.03ms`) ngay khi khởi động, chuyển cửa sổ (`EVENT_SYSTEM_FOREGROUND` & `EVENT_SYSTEM_MINIMIZEEND`), nhấp chuột hoặc gõ phím đầu tiên.
+   - Hỗ trợ song song cả **`Ctrl + Shift`** (chuyển nhanh `Vie ↔ Eng`) và **`Alt + Z`** (khôi phục dấu `E → V` & chuyển chế độ).
+   - Thay thế ký tự khoảng trắng sentinel `U+202F` bằng ký tự bổ trợ `U+02C7` trong `SendAtomicReplacement` để các ô nhập Email/Tìm kiếm/React trên Chrome không bao giờ cắt khoảng trắng làm nuốt chữ, đồng thời loại bỏ chu kỳ cài lại Hook định kỳ 4s/12s gây khựng vi mô.
+
+---
+
+## Chi tiết cập nhật phiên bản v2.8.2 (07/12/2026)
+
+1. **Khắc phục lỗi tự mất Tiếng Việt khi bật `Nhớ theo App` (`AutoRememberPerAppState`)**:
+   - Khi người dùng nhấp chuột trái/phải vào biểu tượng khay hệ thống (`Shell_TrayWnd`) hoặc mở bảng bật lên `TrayPopupWindow` / `MainWindow` (`RinKey.exe`) để bật lại `V · Tiếng Việt`, phiên bản trước ghi trạng thái vào `RinKey.exe` / `explorer.exe` thay vì ứng dụng đang gõ, khiến ngay khi quay lại trình duyệt (Opera Neon, Chrome, Edge, Word...) bộ gõ tự động lật ngược về chế độ `E` dù khay hệ thống vẫn báo `● V`. Bản `v2.8.2` ánh xạ chính xác sang tiến trình làm việc gần nhất (`_lastUserAppProcessName`) và giữ nguyên trạng thái thực tế.
+2. **Nhận diện đầy đủ cửa sổ trình duyệt mới (`Opera Neon`, `Chromium`, `Firefox`) & Thoát toàn màn hình YouTube mượt mà**:
+   - Mở rộng nhận diện theo lớp cửa sổ Win32 (`Chrome_WidgetWin_*`, `MozillaWindowClass`) và danh sách trình duyệt (`neon.exe`, `opera_gx.exe`, `comet.exe`, `centbrowser.exe`, `thorium.exe`...) để chế độ Game toàn màn hình không bao giờ nhận nhầm khi xem video YouTube toàn màn hình, đồng thời tự kiểm tra lại trạng thái cửa sổ thực tế để mở khóa phím ngay khi thoát toàn màn hình trong cùng một cửa sổ.
+3. **Cơ chế tự phục hồi Hook bàn phím ngầm (`Self-Healing WH_KEYBOARD_LL Watchdog`) & Loại bỏ kẹt lặp phím**:
+   - Tách hoàn toàn thông báo ẩn gạch chân chính tả (`SpellOverlayUpdated`) ra khỏi luồng `WH_KEYBOARD_LL` (tránh mọi nguy cơ `LowLevelHooksTimeout` của Windows), kết hợp bộ canh gác tự động làm mới `WH_KEYBOARD_LL` khi nhấp chuột/đổi cửa sổ sau thời gian nghỉ hoặc mở khóa máy (`SessionUnlock`), và gỡ bỏ bộ lọc lặp phím gây đứt dấu Telex (`ee → ê`) khi mất sự kiện nhả phím.
+
+---
+
+## Chi tiết cập nhật phiên bản v2.8.1 (06/12/2026)
+
+1. **Menu khay hệ thống phân tầng bật ngang siêu gọn (`Cascading Flyout Submenu`)**:
+   - Thu gọn danh sách 10 mục tác vụ dọc dưới khay hệ thống thành **3 nhóm Menu con bật ngang** (*Công cụ văn bản, Font & CAD* · *Gõ tắt & Từ điển 201 cụm từ* · *Hệ thống, Giao diện & Dọn ổ C*), giảm gần 40% chiều cao bảng điều khiển nhanh.
+   - Tự động tính toán không gian màn hình để mở bảng con sang **bên trái** hoặc **bên phải** mượt mà, gắn cờ `WS_EX_NOACTIVATE` để bấm chọn hoặc bật/tắt ngay bên trong menu con không làm mất tiêu điểm cửa sổ chính.
+2. **Tự động dọn bộ nhớ đệm bản cũ trên ổ đĩa C (`%TEMP%\.net\RinKey`)**:
+   - Giải quyết triệt để hiện tượng mỗi lần chạy thử/cập nhật bản Portable Single-File mới làm phát sinh thêm thư mục giải nén ~145 MB trong `%TEMP%\.net\RinKey\<BundleHash>`: RinKey tự động quét ngầm sau khi khởi động 5 giây (bảo vệ tuyệt đối thư mục của tiến trình đang chạy) và bổ sung nút **🧹 Dọn rác bản cũ trên ổ C (.NET Temp)** ngay trong menu khay hệ thống để kiểm tra & giải phóng dung lượng tức thì.
+
+---
+
+## Chi tiết cập nhật phiên bản v2.8.0 (06/12/2026)
+
+1. **Gõ tiếng Việt linh hoạt & Tự định nghĩa tách biệt hoàn toàn**:
+   - Tách riêng phím **Dấu móc (`ơ ư`)** và **Dấu trăng (`ă`)** trong kiểu gõ Tự định nghĩa (đầy đủ 12 phím riêng biệt cho 5 dấu thanh, xóa dấu, mũ `â ê ô`, móc `ơ ư`, trăng `ă`, gạch `đ`, vẫn tương thích ngược cấu hình `BreveHorn` cũ).
+   - Bổ sung công tắc bật/tắt **Gõ nhanh `[ ] → ơ ư`** trực tiếp trong tab *Gõ phím* (tự bảo vệ biểu thức lập trình `arr[0]`, `list[i]`).
+   - Kết nối trực tiếp danh sách ngoại lệ `RestoreExceptions` vào bộ tự khôi phục từ tiếng Anh khi nhấn `Space` / `Tab` / `Enter`.
+2. **Khôi phục dấu E → V (`Alt + Z`) thông minh & mượt mà**:
+   - Đặt mặc định phím tắt chuyển nhanh `V ↔ E` về **`Alt + Z`**, tự động chèn xung `VK_CONTROL` triệt tiêu hiện tượng nhảy thanh thực đơn `Alt` (`SC_KEYMENU`) trên ứng dụng Windows.
+   - Chế độ khôi phục **Từ vừa gõ** (thay thế tức thì) và **Cả câu vừa gõ** (hộp thoại xem trước `RestoreConfirmWindow` cho phép **chỉnh sửa trực tiếp** câu khôi phục trước khi nhấn `Enter` xác nhận).
+3. **Kiểm tra chính tả trực tiếp ngoài luồng Hook & Cửa sổ Từ điển cụm từ**:
+   - Tách hoàn toàn truy vấn tọa độ con trỏ `TryGetCaretScreenPosition` sang `ThreadPool` nền để luồng phím `WH_KEYBOARD_LL` luôn phản hồi `< 20 µs`, hiển thị đường gạch chân sóng đỏ cho âm tiết sai chính tả và sóng vàng cho cụm 2–4 từ sai (có tùy chọn bật/tắt riêng trên Word/Excel).
+   - Bổ sung cửa sổ độc lập **Từ điển cụm từ (`PhraseDictionaryWindow`)** cùng tab quản lý trực tiếp 201+ quy tắc `RinKey_ChinhTa2Tu.txt`, nhấn `Ctrl + Space` sửa nhanh giữ nguyên chữ HOA/thường và đúng độ dài byte bảng mã `VNI`/`TCVN3`.
+4. **Gõ tắt thông minh (kể cả số & ký hiệu) & Gõ tắt từ xa (`Ctrl + Shift + M`)**:
+   - Bộ theo dõi token song song hỗ trợ gõ tắt chứa chữ số, dấu gạch chéo và ký hiệu (`k/c → kết cấu`, `m2 → m²`, `đ/c → địa chỉ`, kể cả sau dấu mở ngoặc `(ko`) giữ nguyên kiểu chữ `ko / Ko / KO`.
+   - Cửa sổ nổi **Gõ tắt từ xa (`RemoteShortcutWindow`)** bổ sung gợi ý tiền tố thời gian thực và an toàn đa luồng tuyệt đối cho Remote Desktop, UltraViewer, AnyDesk, TeamViewer.
+5. **Chuyển mã RTF giữ nguyên định dạng, Tự đổi Font & Bỏ dấu**:
+   - Tự động nhận diện văn bản trộn nhiều bảng mã theo **từng Font `\fN` trong RTF** và **từng từ** (`ConvertMixedRtf`), tự động ánh xạ đổi tên Font tương ứng (`.VnTime ↔ Times New Roman ↔ VNI-Times`, `.VnArial ↔ Arial ↔ VNI-Helve`).
+   - Bổ sung tùy chọn kết hợp **Bỏ dấu Tiếng Việt** khi chuyển mã Clipboard hoặc chuyển ngay tại chỗ vùng đang bôi đen (`Ctrl + Shift + F9`), bảo toàn tài nguyên Clipboard gốc qua `GetClipboardSequenceNumber()`.
+6. **Trình quản lý Font & Google Fonts an toàn kép**:
+   - Xác minh đồng thời **mã băm `SHA-256`** và **giấy phép mã nguồn mở (`SIL OFL` / `Apache`)** khi tải 18 bộ Google Fonts tiếng Việt; hỗ trợ cài đặt hàng loạt `.ttf / .otf / .ttc` và bảo vệ font hệ thống Windows.
+7. **Tối ưu Game toàn màn hình & Đồng bộ màu khay hệ thống**:
+   - Tự phát hiện cửa sổ Game toàn màn hình (`IsWindowBorderlessFullscreen`) để bỏ qua xử lý phím trong `~5 ns`, theo dõi trạng thái giữ phím vật lý chống lặp dấu khi đè phím `WASD`.
+   - Đồng bộ tức thì 3 tùy chọn màu biểu tượng **Xanh lá / Xanh dương / Đỏ** trên cả khay hệ thống, thanh điều khiển chính và bảng bật lên (Tray Flyout), hiển thị đúng kiến trúc `x64` / `x86`.
