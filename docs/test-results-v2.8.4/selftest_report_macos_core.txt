@@ -1,0 +1,3 @@
+=== RINKEY macOS v2.8.4 SELF-TEST ===
+Kết quả: 177/177 bài kiểm tra ĐẠT (100% PASS)
+

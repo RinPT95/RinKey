@@ -1,0 +1,319 @@
+<Window x:Class="RinKey.UI.TrayPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" Width="366" SizeToContent="Height"
+        Deactivated="Window_Deactivated" SizeChanged="Window_SizeChanged"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+    <Border x:Name="RootPopupBorder"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource PopupRimBorderBrush}"
+            BorderThickness="1" CornerRadius="14" Margin="8" Padding="14,13">
+        <StackPanel>
+            <!-- Top Header -->
+            <Grid Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="24" Height="24" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="RinKey" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtPopupVersion" Text="v2.8.4" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border x:Name="BdPopupLiveState" Background="{DynamicResource GreenVSubtleBrush}" CornerRadius="6" Padding="7,2" Margin="0,0,4,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtPopupLiveState" Text="● Vie" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource GreenVBrush}"/>
+                    </Border>
+                    <Button x:Name="BtnPopupTheme" Focusable="False" ToolTip="Đổi chế độ Sáng / Tối" Style="{StaticResource TitleBarButton}" Width="28" Height="26" Click="BtnPopupTheme_Click">
+                        <Path x:Name="PathPopupTheme" Data="M 8,3.2 A 4.8,4.8 0 1,1 7.99,3.2 Z M 8,0.5 L 8,2 M 8,14 L 8,15.5 M 0.5,8 L 2,8 M 14,8 L 15.5,8 M 2.7,2.7 L 3.8,3.8 M 12.2,12.2 L 13.3,13.3 M 13.3,2.7 L 12.2,3.8 M 3.8,12.2 L 2.7,13.3"
+                              Width="13.5" Height="13.5" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.45"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Button>
+                    <Button Focusable="False" ToolTip="Thông tin tác giả &amp; bản quyền" Style="{StaticResource TitleBarButton}" Width="28" Height="26" Click="BtnAbout_Click">
+                        <Image Source="{StaticResource Icon3D_About}" Width="15" Height="15"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Primary Vie/Eng & Hook/IME Segmented Switches -->
+            <Grid Margin="0,0,0,11">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.28*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="0.92*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
+                    <UniformGrid Columns="2">
+                        <Button x:Name="BtnModeV" Focusable="False" Content="V · Vie" FontWeight="Bold" FontSize="12" Height="31" Padding="2,0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnModeV_Click"/>
+                        <Button x:Name="BtnModeE" Focusable="False" Content="E · Eng" FontWeight="Bold" FontSize="12" Height="31" Padding="2,0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnModeE_Click"/>
+                    </UniformGrid>
+                </Border>
+
+                <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
+                    <UniformGrid Columns="2">
+                        <Button x:Name="BtnMechHook" Focusable="False" FontWeight="SemiBold" FontSize="11.8" Height="31" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechHook_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image Source="{StaticResource Icon3D_Hook}" Width="13" Height="13" Margin="0,0,4,0"/>
+                                <TextBlock Text="Hook" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnMechIme" Focusable="False" Content="IME" FontWeight="SemiBold" FontSize="11.8" Height="31" Padding="0"
+                                Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechIme_Click"/>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+
+            <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,9"/>
+
+            <!-- Input Method Selector -->
+            <DockPanel Margin="0,0,0,5">
+                <TextBlock x:Name="LblPopupMethod" Text="KIỂU GÕ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtInputMethodHint" Text="Đang dùng: Telex" FontSize="10.5"
+                           Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <UniformGrid Columns="3" Margin="0,0,0,9">
+                <Button x:Name="BtnTelex" Focusable="False" Content="Telex" Style="{StaticResource PillButton}" Margin="0,0,4,0" Padding="0,5" Click="BtnTelex_Click"/>
+                <Button x:Name="BtnVni" Focusable="False" Content="VNI" Style="{StaticResource PillButton}" Margin="2,0,2,0" Padding="0,5" Click="BtnVni_Click"/>
+                <Button x:Name="BtnOtherMethod" Focusable="False" Content="Khác ▾" Style="{StaticResource PillButton}" Margin="4,0,0,0" Padding="0,5" Click="BtnOtherMethod_Click"/>
+            </UniformGrid>
+
+            <!-- Encoding Selector -->
+            <DockPanel Margin="0,0,0,5">
+                <TextBlock x:Name="LblPopupEncoding" Text="BẢNG MÃ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtEncodingHint" Text="Unicode" FontSize="10.5"
+                           Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <UniformGrid Columns="4" Margin="0,0,0,10">
+                <Button x:Name="BtnEncUnicode" Focusable="False" Content="Unicode" Style="{StaticResource PillButton}" Margin="0,0,3,0" Padding="0,5" FontSize="12" Click="BtnEncUnicode_Click"/>
+                <Button x:Name="BtnEncVni" Focusable="False" Content="VNI" Style="{StaticResource PillButton}" Margin="2,0,2,0" Padding="0,5" FontSize="12" Click="BtnEncVni_Click"/>
+                <Button x:Name="BtnEncTcvn3" Focusable="False" Content="TCVN3" Style="{StaticResource PillButton}" Margin="2,0,2,0" Padding="0,5" FontSize="12" Click="BtnEncTcvn3_Click"/>
+                <Button x:Name="BtnEncOther" Focusable="False" Content="Khác ▾" Style="{StaticResource PillButton}" Margin="3,0,0,0" Padding="0,5" FontSize="12" Click="BtnEncOther_Click"/>
+            </UniformGrid>
+
+            <!-- 3 Bento Feature Quick-Toggle Tiles with 3D Glassmorphism Icons -->
+            <UniformGrid Columns="3" Margin="0,0,0,9">
+                <Button x:Name="BtnCardSpell" Focusable="False" Style="{StaticResource PillButton}" Margin="0,0,4,0" Height="64" Padding="4" Click="BtnCardSpell_Click" MouseEnter="NonFlyoutArea_MouseEnter">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_SpellCheck}" Width="20" Height="20" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblCardSpell" Text="Chính tả" FontSize="11.5" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtSpellState" Text="Đang bật ✓" FontSize="10" Opacity="0.86" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BtnCardMacro" Focusable="False" Style="{StaticResource PillButton}" Margin="2,0,2,0" Height="64" Padding="4" Click="BtnCardMacro_Click" MouseEnter="NonFlyoutArea_MouseEnter">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_Macros}" Width="20" Height="20" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblCardMacro" Text="Gõ tắt" FontSize="11.5" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtMacroState" Text="Đang tắt" FontSize="10" Opacity="0.86" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BtnCardPerApp" Focusable="False" Style="{StaticResource PillButton}" Margin="4,0,0,0" Height="64" Padding="4" Click="BtnCardPerApp_Click" MouseEnter="NonFlyoutArea_MouseEnter">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_PerApp}" Width="20" Height="20" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblCardPerApp" Text="Nhớ theo App" FontSize="11" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtPerAppState" Text="Đang tắt" FontSize="10" Opacity="0.86" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,5"/>
+
+            <!-- ================= COMPACT CASCADING FLYOUT SUBMENUS (3 Categorized Rows with 3D Icons) ================= -->
+            <Button x:Name="BtnFlyoutTools" Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Stretch"
+                    MouseEnter="BtnFlyoutTools_MouseEnter" MouseLeave="FlyoutTrigger_MouseLeave" Click="BtnFlyoutTools_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0" Source="{StaticResource Icon3D_Cad}" Width="16" Height="16" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtFlyoutToolsLabel" Grid.Column="1" Text="Công cụ văn bản, Font &amp; CAD" VerticalAlignment="Center"/>
+                    <Path Grid.Column="2" Data="M 0,0 L 4.5,4.5 L 0,9" Width="5.5" Height="9.5" Stretch="Uniform"
+                          Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          VerticalAlignment="Center" Margin="8,0,2,0"/>
+                </Grid>
+            </Button>
+
+            <Button x:Name="BtnFlyoutDict" Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Stretch"
+                    MouseEnter="BtnFlyoutDict_MouseEnter" MouseLeave="FlyoutTrigger_MouseLeave" Click="BtnFlyoutDict_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0" Source="{StaticResource Icon3D_Phrases201}" Width="16" Height="16" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtFlyoutDictLabel" Grid.Column="1" Text="Gõ tắt &amp; Từ điển 201 cụm từ" VerticalAlignment="Center"/>
+                    <Path Grid.Column="2" Data="M 0,0 L 4.5,4.5 L 0,9" Width="5.5" Height="9.5" Stretch="Uniform"
+                          Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          VerticalAlignment="Center" Margin="8,0,2,0"/>
+                </Grid>
+            </Button>
+
+            <Button x:Name="BtnFlyoutSystem" Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Stretch"
+                    MouseEnter="BtnFlyoutSystem_MouseEnter" MouseLeave="FlyoutTrigger_MouseLeave" Click="BtnFlyoutSystem_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0" Source="{StaticResource Icon3D_CleanC}" Width="16" Height="16" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtFlyoutSystemLabel" Grid.Column="1" Text="Hệ thống, Giao diện &amp; Dọn ổ C" VerticalAlignment="Center"/>
+                    <Path Grid.Column="2" Data="M 0,0 L 4.5,4.5 L 0,9" Width="5.5" Height="9.5" Stretch="Uniform"
+                          Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          VerticalAlignment="Center" Margin="8,0,2,0"/>
+                </Grid>
+            </Button>
+
+            <!-- Horizontal Flyout Submenu 1: Tools, Converter, Font Manager & CAD -->
+            <Popup x:Name="PopupTools" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
+                   AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
+                <Border x:Name="BdFlyoutTools" MinWidth="318" Margin="4" Padding="9,8" CornerRadius="12"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1"
+                        MouseEnter="FlyoutPanel_MouseEnter" MouseLeave="FlyoutPanel_MouseLeave">
+                    <StackPanel>
+                        <TextBlock x:Name="HdrFlyoutTools" Text="CÔNG CỤ VĂN BẢN, FONT &amp; CAD" FontSize="10" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="10,2,10,4"/>
+                        <Button x:Name="BtnConvertClipRow" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnConvertClipboard_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Clipboard}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtConvertClipRow" Text="Chuyển mã nhanh Clipboard" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnOpenConvRow" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenConverter_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Converter}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenConvRow" Text="Công cụ chuyển mã văn bản..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnOpenFontMgr" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenFonts_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Fonts}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenFontMgr" Text="Trình quản lý Font chữ..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnOpenCadMode" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenCad_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Cad}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenCadMode" Text="CAD / MicroStation (Font-Aware)" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Popup>
+
+            <!-- Horizontal Flyout Submenu 2: Macros, Remote Shortcut & Phrase Dictionary -->
+            <Popup x:Name="PopupDict" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
+                   AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
+                <Border x:Name="BdFlyoutDict" MinWidth="310" Margin="4" Padding="9,8" CornerRadius="12"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1"
+                        MouseEnter="FlyoutPanel_MouseEnter" MouseLeave="FlyoutPanel_MouseLeave">
+                    <StackPanel>
+                        <TextBlock x:Name="HdrFlyoutDict" Text="GÕ TẮT &amp; TỪ ĐIỂN CHÍNH TẢ" FontSize="10" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="10,2,10,4"/>
+                        <Button x:Name="BtnOpenMacroRow" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenMacro_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Macros}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenMacroRow" Text="Quản lý bảng gõ tắt..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnOpenRemoteBox" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenRemote_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Browser}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenRemoteBox" Text="Gõ tắt từ xa (Remote Shortcut)..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnOpenPhraseDict" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnOpenPhrases_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Phrases201}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtOpenPhraseDict" Text="Từ điển 201 cụm từ..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Popup>
+
+            <!-- Horizontal Flyout Submenu 3: Startup, View Mode, C: Cache Cleanup & About/Donate -->
+            <Popup x:Name="PopupSystem" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
+                   AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
+                <Border x:Name="BdFlyoutSystem" MinWidth="318" Margin="4" Padding="9,8" CornerRadius="12"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1"
+                        MouseEnter="FlyoutPanel_MouseEnter" MouseLeave="FlyoutPanel_MouseLeave">
+                    <StackPanel>
+                        <TextBlock x:Name="HdrFlyoutSystem" Text="TÙY CHỌN NHANH &amp; HỆ THỐNG" FontSize="10" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="10,2,10,4"/>
+                        <Button x:Name="BtnToggleStartup" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnToggleStartup_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Restart}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtToggleStartup" Text="Khởi động cùng Windows: Tắt" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnToggleGuiStyle" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnToggleGuiStyle_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_Window}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtToggleGuiStyle" Text="Chuyển sang giao diện gọn" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnCleanTempCache" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnCleanTempCache_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_CleanC}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtCleanTempCache" Text="Dọn bộ nhớ đệm ổ C" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnDonateRow" Focusable="False" Style="{StaticResource MenuRowButton}" Click="BtnAbout_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{StaticResource Icon3D_About}" Width="15" Height="15" Margin="0,0,9,0"/>
+                                <TextBlock x:Name="TxtDonateRow" Text="Thông tin bản quyền &amp; Donate" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Popup>
+
+            <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,5,0,7"/>
+
+            <!-- Bottom Quick Actions with 3D Icons -->
+            <UniformGrid Columns="4" MouseEnter="NonFlyoutArea_MouseEnter">
+                <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnSettings_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_System}" Width="16" Height="16" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnSettings" Text="Cài đặt" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnRestart_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_Restart}" Width="16" Height="16" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnRestart" Text="Khởi động lại" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnAdmin_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="{StaticResource Icon3D_Admin}" Width="16" Height="16" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnAdmin" Text="Quyền Admin" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnExit_Click">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Path Data="M 8,1.5 L 8,8 M 4.2,3.8 A 6,6 0 1,0 11.8,3.8" Width="15" Height="15" Stretch="Uniform"
+                              Stroke="{DynamicResource RedEBrush}" StrokeThickness="1.75"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnExit" Text="Thoát" FontSize="10.5" Foreground="{DynamicResource RedEBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </StackPanel>
+    </Border>
+</Window>

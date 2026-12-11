@@ -1,0 +1,198 @@
+name: Build, Self-Test & Release RinKey (Windows x64/x86 + macOS Universal)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version override (leave empty to auto-read root VERSION file)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rinkey-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build & Self-Test Windows (64-bit + 32-bit)
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version (Auto-Sync from Tag or VERSION file)
+        id: ver
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $v = $env:INPUT_VERSION.Trim()
+          } elseif (Test-Path "VERSION") {
+            $v = (Get-Content "VERSION" -Raw).Trim()
+          } else {
+            $v = "2.8.4"
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version format: $v" }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 8.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Self-Contained RinKey.exe (win-x64 & win-x86)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          dotnet publish src/RinKey/RinKey.csproj -c Release -r win-x64 --self-contained true `
+            -p:Version=$v -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/win-x64
+          dotnet publish src/RinKey/RinKey.csproj -c Release -r win-x86 --self-contained true `
+            -p:Version=$v -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/win-x86
+
+      - name: Run Windows Automated Self-Test (250+ Tests on x64 & x86)
+        shell: pwsh
+        run: |
+          foreach ($arch in @("win-x64", "win-x86")) {
+            Write-Host "=== Running Self-Test ($arch) ==="
+            $p = Start-Process -FilePath "publish/$arch/RinKey.exe" -ArgumentList "--selftest", "--silent" -Wait -PassThru
+            if (Test-Path "publish/$arch/selftest_report.txt") {
+              Get-Content "publish/$arch/selftest_report.txt"
+              Remove-Item "publish/$arch/selftest_report.txt" -Force
+            }
+            if ($p.ExitCode -ne 0) { exit 1 }
+          }
+
+      - name: Ensure Inno Setup 6 (ISCC)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+
+      - name: Build Windows Installers (x64 & x86) & Portable Packages
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $v = "${{ steps.ver.outputs.version }}"
+          & "$iscc" "/DMyAppVersion=$v" "/DMyAppArch=x64" installer/RinKey_Setup.iss
+          & "$iscc" "/DMyAppVersion=$v" "/DMyAppArch=x86" installer/RinKey_Setup.iss
+          New-Item -ItemType Directory -Force -Path win_out | Out-Null
+          Copy-Item "dist/RinKey_Setup_$v.exe" "win_out/"
+          Copy-Item "dist/RinKey_Setup_${v}_x86.exe" "win_out/"
+          Compress-Archive -Path "publish/win-x64/*", "README.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x64.zip" -Force
+          Compress-Archive -Path "publish/win-x86/*", "README.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x86.zip" -Force
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinkey-windows
+          path: win_out/*
+          retention-days: 30
+
+  build-macos:
+    name: Build & Self-Test macOS Universal (Intel + Apple Silicon)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version (Auto-Sync from Tag or VERSION file)
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF#refs/tags/v}"
+          elif [[ -n "${INPUT_VERSION:-}" ]]; then
+            V="$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')"
+          elif [[ -f "VERSION" ]]; then
+            V="$(tr -d '[:space:]' < VERSION)"
+          else
+            V="2.8.0"
+          fi
+          if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version format: $V" >&2
+            exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal Binary (.app + .dmg + .zip) & Run Self-Test
+        run: |
+          chmod +x macos/build_macos.sh
+          ./macos/build_macos.sh "${{ steps.ver.outputs.version }}"
+
+      - name: Upload macOS Universal Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinkey-macos
+          path: macos/dist/*
+          retention-days: 30
+
+  publish-release:
+    name: Publish Unified GitHub Release (Windows x64/x86 + macOS)
+    needs: [ build-windows, build-macos ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Windows Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: rinkey-windows
+          path: release_files
+
+      - name: Download macOS Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: rinkey-macos
+          path: release_files
+
+      - name: Generate Unified SHA256SUMS.txt
+        run: |
+          cd release_files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "RinKey v${{ needs.build-windows.outputs.version }} — Bộ gõ Tiếng Việt cho Windows (64/32-bit) & macOS"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## RinKey v${{ needs.build-windows.outputs.version }} — Bộ cài đặt chính thức
+
+            **Copyright © Tiến Phạm**  
+            Facebook: https://www.facebook.com/rinnpham.81/
+
+            ### 1. Windows (64-bit & 32-bit)
+            - **`RinKey_Setup_${{ needs.build-windows.outputs.version }}.exe`**: Bộ cài đặt Windows 64-bit.
+            - **`RinKey_Setup_${{ needs.build-windows.outputs.version }}_x86.exe`**: Bộ cài đặt Windows 32-bit.
+            - **`RinKey_Portable_${{ needs.build-windows.outputs.version }}_win-x64.zip`** / **`win-x86.zip`**: Bản chạy ngay không cần cài.
+
+            ### 2. macOS Universal (Intel 10.15+ & Apple Silicon M1–M4)
+            - **`RinKey_macOS_Universal_${{ needs.build-windows.outputs.version }}.dmg`** & **`.zip`**
+
+            ### 3. Xác minh toàn vẹn
+            - **`SHA256SUMS.txt`**: Mã băm SHA-256 dùng cho bộ tự động cập nhật tích hợp.
+
+            ### Donate ủng hộ Cafe ☕
+            - Ngân hàng: **MB Bank** — Số tài khoản: **`6696669669`** (Tiến Phạm)
+          files: release_files/*
