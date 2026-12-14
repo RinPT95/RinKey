@@ -1,0 +1,304 @@
+name: Build, Self-Test & Release RinKey (Windows x64/x86 + macOS Universal)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version override (leave empty to auto-read root VERSION file)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rinkey-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build & Self-Test Windows (64-bit + 32-bit)
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version (Auto-Sync from Tag or VERSION file)
+        id: ver
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $v = $env:INPUT_VERSION.Trim()
+          } elseif (Test-Path "VERSION") {
+            $v = (Get-Content "VERSION" -Raw).Trim()
+          } else {
+            $v = "2.8.5"
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version format: $v" }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 8.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Compact Self-Contained RinKey.exe (win-x64 & win-x86)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          foreach ($arch in @("win-x64", "win-x86")) {
+            dotnet publish src/RinKey/RinKey.csproj -c Release -r $arch --self-contained true `
+              -p:Version=$v -p:PublishSingleFile=false `
+              -p:_SuppressWpfTrimError=true -p:PublishTrimmed=true -p:TrimMode=partial `
+              -p:JsonSerializerIsReflectionEnabledByDefault=true -p:BuiltInComInteropSupport=true `
+              -p:SatelliteResourceLanguages=en -o "publish/$arch"
+            Remove-Item "publish/$arch/mscordaccore*.dll", "publish/$arch/mscordbi.dll", `
+              "publish/$arch/Microsoft.DiaSymReader.Native*.dll", "publish/$arch/*.pdb", `
+              "publish/$arch/System.Windows.Forms*.dll", "publish/$arch/WindowsFormsIntegration.dll", `
+              "publish/$arch/Microsoft.VisualBasic*.dll", "publish/$arch/System.Drawing*.dll", `
+              "publish/$arch/System.Data.Common.dll", "publish/$arch/msquic.dll", "publish/$arch/System.Net.Quic.dll", `
+              "publish/$arch/PresentationUI.dll", "publish/$arch/PresentationFramework.Luna.dll", `
+              "publish/$arch/PresentationFramework.Royale.dll", "publish/$arch/PresentationFramework.AeroLite.dll" -ErrorAction SilentlyContinue
+          }
+
+      - name: Run Windows Automated Self-Test (250+ Tests on x64 & x86)
+        shell: pwsh
+        run: |
+          foreach ($arch in @("win-x64", "win-x86")) {
+            Write-Host "=== Running Self-Test ($arch) ==="
+            $p = Start-Process -FilePath "publish/$arch/RinKey.exe" -ArgumentList "--selftest", "--silent" -Wait -PassThru
+            if (Test-Path "publish/$arch/selftest_report.txt") {
+              Get-Content "publish/$arch/selftest_report.txt"
+              Remove-Item "publish/$arch/selftest_report.txt" -Force
+            }
+            if ($p.ExitCode -ne 0) { exit 1 }
+          }
+
+      - name: Ensure Inno Setup 6 (ISCC)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+
+      - name: Build Windows Installers (x64 & x86) & Smart Portable Bootstrapper
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $v = "${{ steps.ver.outputs.version }}"
+          & pwsh -NoProfile -File scripts/sync_version.ps1 -Mode set -CustomVersion $v | Out-Null
+          & "$iscc" "/DMyAppVersion=$v" "/DMyAppArch=x64" installer/RinKey_Setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC x64 build failed ($LASTEXITCODE)" }
+          & "$iscc" "/DMyAppVersion=$v" "/DMyAppArch=x86" installer/RinKey_Setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC x86 build failed ($LASTEXITCODE)" }
+          New-Item -ItemType Directory -Force -Path win_out | Out-Null
+          Copy-Item "dist/RinKey_Setup_$v.exe" "win_out/"
+          Copy-Item "dist/RinKey_Setup_${v}_x86.exe" "win_out/"
+
+          dotnet publish src/RinKey/RinKey.csproj -c Release -r win-x64 --self-contained false `
+            -p:Version=$v -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=false `
+            -p:DebugType=none -p:DebugSymbols=false -o "publish/core-x64"
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish core-x64 failed ($LASTEXITCODE)" }
+
+          $mingwBin = "C:\msys64\mingw64\bin"
+          if (-not (Test-Path "$mingwBin\g++.exe")) { choco install mingw -y --no-progress }
+          if (Test-Path "$mingwBin\g++.exe") { $env:PATH = "$mingwBin;$env:PATH" }
+          & windres.exe -I src/Bootstrapper -I publish/core-x64 -DEMBED_RINKEY_CORE src/Bootstrapper/RinKeyPortableBootstrapper.rc -O coff -o publish/core-x64/boot.res
+          if ($LASTEXITCODE -ne 0) { throw "windres failed ($LASTEXITCODE)" }
+          & g++.exe -Os -s -static -municode -mwindows src/Bootstrapper/RinKeyPortableBootstrapper.cpp publish/core-x64/boot.res -lurlmon -lshell32 -lole32 -ladvapi32 -lgdi32 -luser32 -o "win_out/RinKey_Portable_$v.exe"
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "win_out/RinKey_Portable_$v.exe")) { throw "g++ bootstrapper build failed ($LASTEXITCODE)" }
+
+          Compress-Archive -Path "publish/win-x64/*", "README.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x64.zip" -Force
+          Compress-Archive -Path "publish/win-x86/*", "README.md", "LICENSE" -DestinationPath "win_out/RinKey_Portable_${v}_win-x86.zip" -Force
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinkey-windows
+          path: win_out/*
+          retention-days: 30
+
+  build-macos:
+    name: Build & Self-Test macOS Universal (Intel + Apple Silicon)
+    # Only run macOS VM on release tags, manual dispatch, or PRs (avoids queueing 2 competing macOS VMs on main + tag push)
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'pull_request'
+    # Use Intel x86_64 pool (4 vCPU, 14 GB RAM) as primary to avoid GitHub's arm64 runner capacity queue cancellations.
+    # macos/build_macos.sh cross-compiles both arm64 + x86_64 and merges via lipo into a full Universal Binary.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version (Auto-Sync from Tag or VERSION file)
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF#refs/tags/v}"
+          elif [[ -n "${INPUT_VERSION:-}" ]]; then
+            V="$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')"
+          elif [[ -f "VERSION" ]]; then
+            V="$(tr -d '[:space:]' < VERSION)"
+          else
+            V="2.8.5"
+          fi
+          if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version format: $V" >&2
+            exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal Binary (.app + .dmg + .zip) & Run Self-Test
+        run: |
+          chmod +x macos/build_macos.sh
+          ./macos/build_macos.sh "${{ steps.ver.outputs.version }}"
+
+      - name: Upload macOS Universal Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinkey-macos
+          path: macos/dist/*
+          retention-days: 30
+
+  build-macos-fallback:
+    name: Build & Self-Test macOS Universal (Fallback Pool)
+    needs: [ build-macos ]
+    # Automatically tries the separate macos-15 arm64 pool ONLY if the Intel pool failed to allocate a hosted VM ('cancelled')
+    if: >-
+      always() &&
+      (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') &&
+      needs.build-macos.result == 'cancelled'
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Release Version (Auto-Sync from Tag or VERSION file)
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF#refs/tags/v}"
+          elif [[ -n "${INPUT_VERSION:-}" ]]; then
+            V="$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')"
+          elif [[ -f "VERSION" ]]; then
+            V="$(tr -d '[:space:]' < VERSION)"
+          else
+            V="2.8.5"
+          fi
+          if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version format: $V" >&2
+            exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal Binary (.app + .dmg + .zip) & Run Self-Test
+        run: |
+          chmod +x macos/build_macos.sh
+          ./macos/build_macos.sh "${{ steps.ver.outputs.version }}"
+
+      - name: Upload macOS Universal Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinkey-macos
+          path: macos/dist/*
+          retention-days: 30
+
+  publish-release:
+    name: Publish Unified GitHub Release (Windows x64/x86 + macOS)
+    needs: [ build-windows, build-macos, build-macos-fallback ]
+    # Never skip publishing Windows release when GitHub's hosted macOS pools cancel due to capacity outage;
+    # still blocks release if either Windows or macOS encountered a real compile/test failure ('failure').
+    if: >-
+      always() &&
+      needs.build-windows.result == 'success' &&
+      needs.build-macos.result != 'failure' &&
+      needs.build-macos-fallback.result != 'failure' &&
+      (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-release-${{ needs.build-windows.outputs.version }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Download Windows Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: rinkey-windows
+          path: release_files
+
+      - name: Download macOS Artifacts (if macOS runner succeeded)
+        if: needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: rinkey-macos
+          path: release_files
+
+      - name: Generate Unified SHA256SUMS.txt & Release Body
+        env:
+          REL_VER: ${{ needs.build-windows.outputs.version }}
+          MACOS_OK: ${{ needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success' }}
+        run: |
+          cd release_files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+          if [[ "$MACOS_OK" == "true" ]]; then
+            MACOS_LINE="- **\`RinKey_macOS_Universal_${REL_VER}.dmg\`** & **\`.zip\`**"
+          else
+            MACOS_LINE="- *(GitHub Actions đang quá tải máy chủ macOS tạm thời — gói Windows đã sẵn sàng 100%; nhấn Re-run failed jobs để bổ sung bản \`.dmg\` khi GitHub cấp máy macOS)*"
+          fi
+          cat <<EOF > release_body.md
+          ## RinKey v${REL_VER} — Bộ cài đặt chính thức
+
+          **Copyright © Tiến Phạm**  
+          Facebook: https://www.facebook.com/rinnpham.81/
+
+          ### 1. Windows (64-bit & 32-bit — Tự động cài đủ thư viện cho máy mới)
+          - **\`RinKey_Setup_${REL_VER}.exe\`**: Bộ cài đặt Windows 64-bit 1-Click (tự chứa .NET 8 + tự tải VC++ / .NET Runtime nếu máy mới thiếu).
+          - **\`RinKey_Setup_${REL_VER}_x86.exe\`**: Bộ cài đặt Windows 32-bit 1-Click.
+          - **\`RinKey_Portable_${REL_VER}.exe\`**: Bản Portable thông minh 1-Click (Win32 gốc, tự chạy & tự bổ sung thư viện trên máy mới).
+          - **\`RinKey_Portable_${REL_VER}_win-x64.zip\`** / **\`win-x86.zip\`**: Thư mục chạy ngay tự chứa .NET 8.
+
+          ### 2. macOS Universal (Intel 10.15+ & Apple Silicon M1–M4)
+          ${MACOS_LINE}
+
+          ### 3. Xác minh toàn vẹn
+          - **\`SHA256SUMS.txt\`**: Mã băm SHA-256 dùng cho bộ tự động cập nhật tích hợp.
+
+          ### Donate ủng hộ Cafe ☕
+          - Ngân hàng: **MB Bank** — Số tài khoản: **\`6696669669\`** (Tiến Phạm)
+          EOF
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "v${{ needs.build-windows.outputs.version }}"
+          name: "RinKey v${{ needs.build-windows.outputs.version }} — Bộ gõ Tiếng Việt cho Windows (64/32-bit) & macOS"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          body_path: release_body.md
+          files: release_files/*

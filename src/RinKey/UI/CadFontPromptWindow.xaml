@@ -1,0 +1,92 @@
+<Window x:Class="RinKey.UI.CadFontPromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RinKey — Đề xuất tải &amp; cài tự động Font bản vẽ CAD"
+        Width="680" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize" Topmost="True"
+        Background="{DynamicResource WindowBgBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Border Padding="20,18" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource CadAccentBrush}" BorderThickness="1.2" CornerRadius="10">
+        <StackPanel>
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource SettingIconBadge}" Background="{DynamicResource CadBannerBgBrush}" VerticalAlignment="Top">
+                    <Image Source="{StaticResource Icon3D_Fonts}" Width="20" Height="20"/>
+                </Border>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Phát hiện Font bản vẽ CAD chưa có trên máy" FontSize="15.5" FontWeight="Bold"
+                               Foreground="{DynamicResource CadAccentBrush}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtDrawingSubtitle" Text="Bản vẽ đang dùng font Tiếng Việt chưa cài đặt nên CAD hiển thị sai dấu."
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="4" Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}"
+                        BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top">
+                    <TextBlock x:Name="TxtSyncedEncodingBadge" Text="Đồng bộ: TCVN3 (ABC)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
+                </Border>
+            </Grid>
+
+            <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,2,0,10" MaxHeight="205">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ListMissingFonts">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10,7" Margin="0,0,0,4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding NormalizedName}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text=" · " FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                            <TextBlock Text="{Binding TypeLabel}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding EncodingLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding StatusLabel}" FontSize="11.5"
+                                                   Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <CheckBox x:Name="ChkInstallFullPack" Margin="0,0,0,7">
+                <TextBlock Text="Cài luôn trọn bộ 350 Font CAD Tiếng Việt tiêu chuẩn (.SHX + .Vn + VNI) vào Windows &amp; CAD"
+                           TextWrapping="Wrap" FontSize="12.3" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </CheckBox>
+            <CheckBox x:Name="ChkCopyShxBesideDwg" Margin="0,0,0,10">
+                <TextBlock Text="Sao chép thêm bản sao font .SHX vào cùng thư mục chứa file bản vẽ đang mở"
+                           TextWrapping="Wrap" FontSize="12.3" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </CheckBox>
+
+            <TextBlock x:Name="TxtProgressStatus" Text="" Visibility="Collapsed"
+                       FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}"
+                       TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BtnInstallLocalZip" Grid.Column="0" Content="✦ Cài từ .ZIP / Thư mục"
+                        Style="{StaticResource PillButton}" Height="35" Padding="13,0" Click="BtnInstallLocalZip_Click"/>
+                <Button x:Name="BtnDismiss" Grid.Column="2" Content="Để sau"
+                        Style="{StaticResource PillButton}" IsCancel="True" Height="35" Padding="15,0" Margin="0,0,8,0" Click="BtnDismiss_Click"/>
+                <Button x:Name="BtnAutoDownloadInstall" Grid.Column="3" Content="⬇ Tải &amp; Cài tự động vào Máy + CAD"
+                        Style="{StaticResource AccentButton}" IsDefault="True" Height="35" Padding="16,0" Click="BtnAutoDownloadInstall_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>
