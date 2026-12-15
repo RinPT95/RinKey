@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+    <!-- RinKey 2026 Adaptive Daylight 4-Layer Hierarchy (100% Frozen brushes, WCAG 2.1 AA >= 4.5:1) -->
+    <SolidColorBrush x:Key="WindowBgBrush" Color="#F1F5FB" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#E7EEF8" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TopBarBgBrush" Color="#F8FAFE" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#E9F1FB" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="InputBgBrush" Color="#F7FAFE" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SegmentBgBrush" Color="#E2E9F3" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="BorderBrush" Color="#CBD7E8" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E1E9F4" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="CardRimBorderBrush" StartPoint="0,0" EndPoint="0.45,1" po:Freeze="True">
+        <GradientStop Color="#FFD4DFEE" Offset="0.0"/>
+        <GradientStop Color="#FFC5D3E6" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="CardHoverRimBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#FF0284C7" Offset="0.0"/>
+        <GradientStop Color="#FF059669" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PopupRimBorderBrush" StartPoint="0,0" EndPoint="0.5,1" po:Freeze="True">
+        <GradientStop Color="#FFB9C8DC" Offset="0.0"/>
+        <GradientStop Color="#FF94A3B8" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- Daylight WCAG 2.1 AA Typography -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#52637A" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="#0284C7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#0369A1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#E0F2FE" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" po:Freeze="True"/>
+
+    <!-- Semantic Status & Mode Pill Tokens -->
+    <SolidColorBrush x:Key="GreenVBrush" Color="#059669" po:Freeze="True"/>
+    <SolidColorBrush x:Key="GreenVSubtleBrush" Color="#DCFCE7" po:Freeze="True"/>
+    <LinearGradientBrush x:Key="GreenVPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#109E6E" Offset="0.0"/>
+        <GradientStop Color="#057A55" Offset="1.0"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="GreenVRimBrush" Color="#10B981" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="HookPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#0284C7" Offset="0.0"/>
+        <GradientStop Color="#0369A1" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="SlateEBrush" Color="#475569" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SlateERimBrush" Color="#64748B" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="RedEBrush" Color="#DC2626" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RedESubtleBrush" Color="#FEE2E2" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="CadAccentBrush" Color="#059669" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CadBannerBgBrush" Color="#ECFDF5" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#D97706" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningSubtleBrush" Color="#FEF3C7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#CBD5E1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#94A3B8" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="HeaderStripeBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
+        <GradientStop Color="#0369A1" Offset="0"/>
+        <GradientStop Color="#0284C7" Offset="0.5"/>
+        <GradientStop Color="#059669" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>

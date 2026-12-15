@@ -1,0 +1,85 @@
+<Window x:Class="RinKey.UI.PhraseDictionaryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RinKey — Từ điển cụm từ Tiếng Việt (2–4 từ)"
+        Width="740" Height="540" MinWidth="640" MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBgBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="TxtTitle" Text="📖 Từ điển cụm từ Tiếng Việt (2–4 từ)" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            <TextBlock x:Name="TxtSub" Text="Quản lý 201+ mẫu cụm từ dễ viết sai (nhấn Ctrl+Space khi đang gõ để sửa nhanh giữ nguyên chữ hoa — lưu tại RinKey_ChinhTa2Tu.txt)"
+                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <!-- Add / Edit Rule Card -->
+        <Border Grid.Row="1" Style="{StaticResource SettingCard}" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Cụm từ viết sai (2–4 từ)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtWrong" Height="34" VerticalContentAlignment="Center" ToolTip="Ví dụ: sắp sếp, vô hình chung, chín mùi"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Cụm từ đúng thay thế" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtRight" Height="34" VerticalContentAlignment="Center" ToolTip="Ví dụ: sắp xếp, vô hình trung, chín muồi" KeyDown="TxtInput_KeyDown"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="+ Thêm / Lưu" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="0,0,6,0" Click="BtnSaveRule_Click"/>
+                    <Button Content="Xoá" Style="{StaticResource DangerOutlineButton}" Height="34" Padding="12,0" Click="BtnDeleteRule_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Search & File Toolbar -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="📂 Mở RinKey_ChinhTa2Tu.txt" Style="{StaticResource PillButton}" Height="32" Padding="11,0" Margin="0,0,6,0" Click="BtnOpenFile_Click"/>
+                <Button Content="🔄 Nạp lại tệp" Style="{StaticResource PillButton}" Height="32" Padding="11,0" Margin="0,0,6,0" Click="BtnReload_Click"/>
+                <Button Content="↺ Mặc định (201 mẫu)" Style="{StaticResource PillButton}" Height="32" Padding="11,0" Click="BtnResetDefaults_Click"/>
+            </StackPanel>
+            <TextBox x:Name="TxtSearch" Height="32" Margin="0,0,10,0" VerticalContentAlignment="Center"
+                     TextChanged="TxtSearch_TextChanged" ToolTip="Tìm nhanh theo cụm sai hoặc cụm đúng..."/>
+        </DockPanel>
+
+        <!-- Rules DataGrid -->
+        <Border Grid.Row="3" Style="{StaticResource SettingCard}" Padding="0" Margin="0,0,0,12">
+            <DataGrid x:Name="GridPhrases" AutoGenerateColumns="False" CanUserAddRows="False"
+                      HeadersVisibility="Column" BorderThickness="0" SelectionMode="Single"
+                      SelectionChanged="GridPhrases_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Bật" Width="54">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" Click="ChkRuleEnabled_Click"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Cụm viết sai" Binding="{Binding Wrong}" Width="*" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Cụm chuẩn thay thế" Binding="{Binding Right}" Width="*" FontWeight="SemiBold" IsReadOnly="True"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <DockPanel Grid.Row="4">
+            <Button DockPanel.Dock="Right" Content="Đóng" Style="{StaticResource PillButton}" Width="92" Height="32" IsCancel="True" Click="BtnClose_Click"/>
+            <TextBlock x:Name="TxtRuleStatus" Text="Đang nạp..." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</Window>
