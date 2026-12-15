@@ -1,0 +1,27 @@
+<Window x:Class="RinKey.UI.RestoreConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RinKey — Khôi phục dấu câu (E → V)"
+        Width="490" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize" Topmost="True"
+        Background="{DynamicResource WindowBgBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Border Padding="18" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="10">
+        <StackPanel>
+            <TextBlock Text="✨ Khôi phục dấu Tiếng Việt (E → V)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
+            <TextBlock Text="Xem trước và chỉnh sửa (nếu cần) đoạn văn vừa gõ ở chế độ Tiếng Anh trước khi thay thế:"
+                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12"/>
+            <TextBlock Text="Văn bản gốc (E):" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+            <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,10">
+                <TextBlock x:Name="TxtRawPreview" TextWrapping="Wrap" FontSize="13" FontFamily="Consolas, Segoe UI" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </Border>
+            <TextBlock Text="Kết quả khôi phục (V — có thể sửa trực tiếp):" FontSize="11.5" Foreground="{DynamicResource CadAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBox x:Name="TxtRestoredPreview" MinHeight="52" MaxHeight="140" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,14" PreviewKeyDown="TxtRestoredPreview_PreviewKeyDown"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Hủy (Esc)" Style="{StaticResource PillButton}" IsCancel="True" Height="32" Padding="14,0" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+                <Button Content="✓ Thay thế ngay (Enter)" Style="{StaticResource AccentButton}" IsDefault="True" Height="32" Padding="16,0" Click="BtnConfirm_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
