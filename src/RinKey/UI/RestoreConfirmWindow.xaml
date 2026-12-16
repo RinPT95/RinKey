@@ -1,0 +1,60 @@
+<Window x:Class="RinKey.UI.RestoreConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RinKey — Khôi phục dấu câu (E → V)"
+        Icon="pack://application:,,,/Assets/RinKey.ico"
+        Width="515" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+    <Grid x:Name="RootRestoreBorder" Margin="10">
+        <Border CornerRadius="18" Background="#55030712" IsHitTestVisible="False"
+                Effect="{StaticResource PopoverAmbientShadow}"/>
+        <Border Background="{DynamicResource PopoverGlassBrush}"
+                BorderBrush="{DynamicResource PopupRimBorderBrush}"
+                BorderThickness="1.2" CornerRadius="18"
+                ClipToBounds="True">
+        <Grid>
+            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
+                    Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
+            <StackPanel Margin="18,16">
+                <Grid Margin="0,0,0,10" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource SettingIconBadge}" Margin="0" Width="36" Height="36" CornerRadius="10">
+                        <Image Source="{StaticResource Icon3D_SparkleRestore}" Width="20" Height="20"/>
+                    </Border>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="Khôi phục dấu Tiếng Việt (E → V)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="Xem trước và chỉnh sửa (nếu cần) đoạn văn vừa gõ trước khi thay thế:"
+                                   TextWrapping="Wrap" FontSize="11.8" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="3" Style="{StaticResource TitleBarCloseButton}" VerticalAlignment="Top" ToolTip="Đóng" Click="BtnCancel_Click">
+                        <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Width="10" Height="10" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.45"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Button>
+                </Grid>
+
+                <TextBlock Text="Văn bản gốc (E):" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="11,8" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtRawPreview" TextWrapping="Wrap" FontSize="13" FontFamily="Consolas, Segoe UI" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </Border>
+                <TextBlock Text="Kết quả khôi phục (V — có thể sửa trực tiếp):" FontSize="11.5" Foreground="{DynamicResource CadAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBox x:Name="TxtRestoredPreview" MinHeight="54" MaxHeight="140" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,14" PreviewKeyDown="TxtRestoredPreview_PreviewKeyDown"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Hủy (Esc)" Style="{StaticResource PillButton}" IsCancel="True" Height="32" Padding="14,0" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+                    <Button Content="✓ Thay thế ngay (Enter)" Style="{StaticResource AccentButton}" IsDefault="True" Height="32" Padding="16,0" Click="BtnConfirm_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="lgBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1C34" stop-opacity="0.97"/>
+      <stop offset="50%" stop-color="#081121" stop-opacity="0.99"/>
+      <stop offset="100%" stop-color="#072022" stop-opacity="0.98"/>
+    </linearGradient>
+    <radialGradient id="causticTL" cx="25%" cy="22%" r="58%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="causticBR" cx="78%" cy="78%" r="55%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="specularRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FCFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="domeSheen" x1="20%" y1="0%" x2="65%" y2="80%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#BAE6FD" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rvPrism" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="48%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <clipPath id="squircleClip">
+      <rect x="30" y="30" width="452" height="452" rx="116" ry="116"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircleClip)">
+    <rect x="30" y="30" width="452" height="452" rx="116" fill="url(#lgBody)"/>
+    <rect x="30" y="30" width="452" height="452" fill="url(#causticTL)"/>
+    <rect x="30" y="30" width="452" height="452" fill="url(#causticBR)"/>
+    <ellipse cx="256" cy="48" rx="330" ry="198" fill="url(#domeSheen)"/>
+  </g>
+  <rect x="33" y="33" width="446" height="446" rx="113" fill="none" stroke="url(#specularRim)" stroke-width="6.5"/>
+  <rect x="45" y="45" width="422" height="422" rx="102" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M 315 122 L 341 99 L 367 122" fill="none" stroke="url(#rvPrism)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 118 366 L 118 152 L 204 152 C 242 152 266 175 266 212 C 266 244 246 266 214 271 L 258 366 M 118 268 L 198 268" fill="none" stroke="url(#rvPrism)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 275 164 L 341 356 L 407 164" fill="none" stroke="url(#rvPrism)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
