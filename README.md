@@ -32,12 +32,12 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 
 | Nền tảng | Tệp tải về | Tương thích |
 | :--- | :--- | :--- |
-| **Windows 64-bit (Bộ cài đặt)** | `RinKey_Setup_2.9.0.exe` | Windows 10 / 11 (64-bit) — tự đóng bản cũ, tự khởi động âm thầm |
-| **Windows 32-bit (Bộ cài đặt)** | `RinKey_Setup_2.9.0_x86.exe` | Windows 32-bit / 64-bit — tương thích mọi máy văn phòng |
-| **Windows 64-bit (Portable)** | `RinKey_Portable_2.9.0_win-x64.zip` | Chạy ngay 1 tệp `RinKey.exe` duy nhất (Self-Contained, không cần cài .NET) |
-| **Windows 32-bit (Portable)** | `RinKey_Portable_2.9.0_win-x86.zip` | Chạy ngay 1 tệp `RinKey.exe` 32-bit duy nhất |
-| **macOS (Bộ cài đặt DMG)** | `RinKey_macOS_Universal_2.9.0.dmg` | **Mọi đời MacBook**: Intel (macOS 10.15+) & Apple Silicon (M1–M4) |
-| **macOS (App ZIP)** | `RinKey_macOS_Universal_2.9.0.zip` | Giải nén kéo `RinKey.app` vào `Applications` |
+| **Windows 64-bit (Bộ cài đặt)** | `RinKey_Setup_2.10.0.exe` | Windows 10 / 11 (64-bit) — tự đóng bản cũ, tự khởi động âm thầm |
+| **Windows 32-bit (Bộ cài đặt)** | `RinKey_Setup_2.10.0_x86.exe` | Windows 32-bit / 64-bit — tương thích mọi máy văn phòng |
+| **Windows 64-bit (Portable)** | `RinKey_Portable_2.10.0_win-x64.zip` | Chạy ngay 1 tệp `RinKey.exe` duy nhất (Self-Contained, không cần cài .NET) |
+| **Windows 32-bit (Portable)** | `RinKey_Portable_2.10.0_win-x86.zip` | Chạy ngay 1 tệp `RinKey.exe` 32-bit duy nhất |
+| **macOS (Bộ cài đặt DMG)** | `RinKey_macOS_Universal_2.10.0.dmg` | **Mọi đời MacBook**: Intel (macOS 10.15+) & Apple Silicon (M1–M4) |
+| **macOS (App ZIP)** | `RinKey_macOS_Universal_2.10.0.zip` | Giải nén kéo `RinKey.app` vào `Applications` |
 
 ---
 
@@ -84,7 +84,7 @@ Truy cập mục [**Releases (Phát hành mới nhất)**](https://github.com/Ri
 ## Biên dịch & Phát hành từ mã nguồn
 
 - **Windows**: Chạy **`build_portable.bat`** (biên dịch cả `win-x64` và `win-x86`), **`RUN_TEST_1CLICK.bat`** (chạy 258 ca tự kiểm thử tự động) hoặc **`build_all.bat`** (đóng gói đầy đủ Setup + Portable).
-- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy tự kiểm thử và xuất `RinKey_macOS_Universal_2.9.0.dmg` & `.zip`.
+- **macOS**: Chạy `./macos/build_macos.sh` → tự đọc `VERSION`, chạy tự kiểm thử và xuất `RinKey_macOS_Universal_2.10.0.dmg` & `.zip`.
 - **Đẩy lên GitHub & tự động build song song Windows (64/32-bit) + macOS**: Nháy đúp **`PUSH_TO_GITHUB_1CLICK.bat`**.
 
 ---

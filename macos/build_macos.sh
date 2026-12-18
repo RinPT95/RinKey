@@ -8,7 +8,7 @@ if [[ -n "${1:-}" ]]; then
 elif [[ -f "$ROOT_VERSION_FILE" ]]; then
     VERSION="$(tr -d '[:space:]' < "$ROOT_VERSION_FILE")"
 else
-    VERSION="2.9.0"
+    VERSION="2.10.0"
 fi
 
 BUILD_DATE="$(LC_ALL=C date '+%b %d %Y')"

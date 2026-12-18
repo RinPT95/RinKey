@@ -9,7 +9,8 @@
         AllowsTransparency="True" Background="Transparent"
         StateChanged="Window_StateChanged"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="7"/>
@@ -18,11 +19,11 @@
     <Border x:Name="RootDictBorder"
             Background="{DynamicResource WindowBgBrush}"
             BorderBrush="{DynamicResource WindowRimBorderBrush}"
-            BorderThickness="1.2" CornerRadius="18"
+            BorderThickness="1.2" CornerRadius="20"
             ClipToBounds="True">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
             <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
 
@@ -46,9 +47,9 @@
                         <Image Source="{StaticResource Icon3D_Phrases201}" Width="21" Height="21"/>
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtTitle" Text="Từ điển cụm từ Tiếng Việt (2–4 từ)" FontSize="18.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock x:Name="TxtTitle" Text="Từ điển cụm từ Tiếng Việt (2–4 từ)" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock x:Name="TxtSub" Text="Quản lý 201+ mẫu cụm từ dễ viết sai (nhấn Ctrl+Space khi đang gõ để sửa nhanh giữ nguyên chữ hoa — lưu tại RinKey_ChinhTa2Tu.txt)"
-                                   TextWrapping="Wrap" FontSize="11.8" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="3" Style="{StaticResource TitleBarCloseButton}" VerticalAlignment="Top" ToolTip="Đóng" Click="BtnClose_Click">
                         <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Width="10" Height="10" Stretch="Uniform"
@@ -68,11 +69,11 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Cụm từ viết sai (2–4 từ)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Cụm từ viết sai (2–4 từ)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
                             <TextBox x:Name="TxtWrong" Height="34" VerticalContentAlignment="Center" ToolTip="Ví dụ: sắp sếp, vô hình chung, chín mùi"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Cụm từ đúng thay thế" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Cụm từ đúng thay thế" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
                             <TextBox x:Name="TxtRight" Height="34" VerticalContentAlignment="Center" ToolTip="Ví dụ: sắp xếp, vô hình trung, chín muồi" KeyDown="TxtInput_KeyDown"/>
                         </StackPanel>
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -94,7 +95,7 @@
                 </DockPanel>
 
                 <!-- Rules DataGrid -->
-                <Border Grid.Row="3" Style="{StaticResource SettingCard}" Padding="0" Margin="0,0,0,12" ClipToBounds="True">
+                <Border Grid.Row="3" Style="{StaticResource SettingCard}" Padding="4" Margin="0,0,0,12">
                     <DataGrid x:Name="GridPhrases" AutoGenerateColumns="False" CanUserAddRows="False"
                               HeadersVisibility="Column" BorderThickness="0" SelectionMode="Single"
                               SelectionChanged="GridPhrases_SelectionChanged">

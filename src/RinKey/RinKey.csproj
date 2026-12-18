@@ -17,7 +17,7 @@
     <!-- Single Source of Truth: Automatically reads root VERSION file unless overridden by -p:Version=... -->
     <RinKeyVersionFile>$(MSBuildThisFileDirectory)..\..\VERSION</RinKeyVersionFile>
     <Version Condition="'$(Version)' == '' and Exists('$(RinKeyVersionFile)')">$([System.IO.File]::ReadAllText('$(RinKeyVersionFile)').Trim())</Version>
-    <Version Condition="'$(Version)' == ''">2.9.0</Version>
+    <Version Condition="'$(Version)' == ''">2.10.0</Version>
     <VersionPrefix>$(Version)</VersionPrefix>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

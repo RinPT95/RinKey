@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 pushd "%~dp0"
 
-set "APP_VER=2.9.0"
+set "APP_VER=2.10.0"
 if exist "VERSION" for /f "usebackq tokens=1" %%v in ("VERSION") do set "APP_VER=%%v"
 title Build Ban Chay Doc Lap RinKey v%APP_VER% (Tu Dong Cai SDK Neu Thieu)
 

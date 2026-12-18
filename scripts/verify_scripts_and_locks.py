@@ -239,7 +239,8 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
             'AllowsTransparency="True"', 'CornerRadius="20"', 'WindowRimBorderBrush', 'GlassInnerSheenBrush',
             'GlassClusterDivider', 'Icon3D_Brackets', 'Icon3D_AutoCap', 'Icon3D_BackspaceRestore',
             'Icon3D_TargetCrosshair', 'Icon3D_Diagnostics',
-            'Text="v1.0.0"', 'Text="v2.0.0"', 'Text="v2.8.5"', 'Text="v2.8.6"', 'Text="v2.8.7"', 'Text="v2.9.0"'
+            'Text="v1.0.0"', 'Text="v2.0.0"', 'Text="v2.8.5"', 'Text="v2.8.6"', 'Text="v2.8.7"', 'Text="v2.9.0"',
+            'FontFamily="{DynamicResource AppFont}"'
         ]),
         ("src/RinKey/UI/Themes/DarkTheme.xaml", [
             'PopoverGlassBrush', 'ActiveGlassPillBrush', 'WindowRimBorderBrush', 'ActivePillRimBrush',
@@ -250,7 +251,8 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
             'GlassInnerSheenBrush', 'GlassDividerBrush', 'GlassAmbientGlowTopLeftBrush', 'AccentPillBrush'
         ]),
         ("src/RinKey/UI/Themes/Controls.xaml", [
-            'PopoverAmbientShadow', 'GlassClusterDivider', 'KeySpline="0.22,1,0.36,1"', 'Value="0.38"'
+            'PopoverAmbientShadow', 'GlassClusterDivider', 'KeySpline="0.22,1,0.36,1"', 'Value="0.38"',
+            '<x:Static x:Key="AppFont" Member="SystemFonts.MessageFontFamily"/>'
         ]),
         ("src/RinKey/UI/Themes/Icons3D.xaml", [
             'Icon3D_Brackets', 'Icon3D_AutoCap', 'Icon3D_BackspaceRestore',
@@ -261,9 +263,9 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
         ("src/RinKey/UI/TrayContextMenuWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'ActiveGlassPillBrush']),
         ("src/RinKey/UI/CadFontPromptWindow.xaml", ['AllowsTransparency="True"', 'PopoverGlassBrush', 'PopoverAmbientShadow']),
         ("macos/Sources/SettingsWindowController.swift", [
-            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0"
+            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0", "• v2.10.0"
         ]),
-        ("CHANGELOG.md", ["v2.9.0 (16/12/2026)", "## Chi tiết cập nhật v2.8.7", "## Chi tiết cập nhật v2.8.6", "## Chi tiết cập nhật v2.8.5"]),
+        ("CHANGELOG.md", ["| **v1.0.0** | 25/11/2026 |", "| **v2.8.7** | 15/12/2026 |", "| **v2.9.0** | 16/12/2026 |", "| **v2.10.0** | 18/12/2026 |"]),
         ("macos/Sources/Models.swift", ["func snapshot()", "saveQueue"]),
         ("macos/Sources/CaretWordReader.swift", ["CFGetTypeID("]),
         ("macos/Sources/KeyboardTapService.swift", ["uptimeNanoseconds", "self.eventTap === tap", "RinSettingsStore.shared.snapshot()"]),
@@ -281,8 +283,19 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
             if forbidden in ui_text:
                 fail(f"{ui_rel}: forbidden removed UI string '{forbidden}' reintroduced!", errors)
 
+    # v2.10.0: About tab never shows the GitHub source link; update history stays headline-only
+    mw_text = (REPO_ROOT / "src/RinKey/UI/MainWindow.xaml").read_text(encoding="utf-8-sig")
+    if "Mã nguồn GitHub" in mw_text or 'NavigateUri="https://github.com' in mw_text:
+        fail("src/RinKey/UI/MainWindow.xaml: GitHub source link reintroduced in About tab!", errors)
+    mac_text = (REPO_ROOT / "macos/Sources/SettingsWindowController.swift").read_text(encoding="utf-8-sig")
+    if "onOpenGitHub" in mac_text:
+        fail("macos/Sources/SettingsWindowController.swift: GitHub source button reintroduced in About!", errors)
+    changelog_text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8-sig")
+    if "## Chi tiết cập nhật" in changelog_text:
+        fail("CHANGELOG.md: detailed per-version sections are forbidden (headline-only history)", errors)
+
     if len(errors) == before:
-        ok(f"v2.9.0 Liquid Glass & v2.8.7 audit hardening locks passed ({len(token_locks)} modules)")
+        ok(f"v2.10.0 Liquid Glass 2, v2.9.0 & v2.8.7 audit hardening locks passed ({len(token_locks)} modules)")
 
 
 def check_version_consistency(errors: list[str]) -> None:

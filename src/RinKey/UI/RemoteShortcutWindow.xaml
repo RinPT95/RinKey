@@ -7,15 +7,16 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
     <Border x:Name="RootRemoteBorder" Margin="10"
             Background="{DynamicResource PopoverGlassBrush}"
             BorderBrush="{DynamicResource PopupRimBorderBrush}"
-            BorderThickness="1.2" CornerRadius="18"
+            BorderThickness="1.2" CornerRadius="20"
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
             <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
             <StackPanel Margin="18,16">
@@ -30,9 +31,9 @@
                         <Image Source="{StaticResource Icon3D_Browser}" Width="19" Height="19"/>
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="Gõ tắt từ xa (RDP / UltraViewer / AnyDesk)" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="Gõ tắt từ xa (RDP / UltraViewer / AnyDesk)" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                         <TextBlock Text="Nhập mã gõ tắt rồi nhấn Enter để gửi sang máy từ xa:"
-                                   TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="3" Style="{StaticResource TitleBarCloseButton}" VerticalAlignment="Top" ToolTip="Đóng" Click="BtnClose_Click">
                         <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Width="10" Height="10" Stretch="Uniform"
@@ -41,14 +42,14 @@
                     </Button>
                 </Grid>
 
-                <TextBox x:Name="TxtRemoteTrigger" Height="36" VerticalContentAlignment="Center" FontSize="13.5"
+                <TextBox x:Name="TxtRemoteTrigger" Height="36" VerticalContentAlignment="Center" FontSize="13"
                          TextChanged="TxtRemoteTrigger_TextChanged" PreviewKeyDown="TxtRemoteTrigger_PreviewKeyDown" Margin="0,0,0,9"/>
-                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="11,8" Margin="0,0,0,12" MinHeight="48">
+                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,12" MinHeight="48">
                     <TextBlock x:Name="TxtRemotePreview" Text="(Nhập từ viết tắt, ví dụ: vn, ko, dn...)" TextWrapping="Wrap"
-                               FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                               FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </Border>
                 <DockPanel>
-                    <CheckBox x:Name="ChkRemoteUseClip" Content="Gửi qua Clipboard (ổn định cho RDP/AnyDesk)" VerticalAlignment="Center" FontSize="11.5"/>
+                    <CheckBox x:Name="ChkRemoteUseClip" Content="Gửi qua Clipboard (ổn định cho RDP/AnyDesk)" VerticalAlignment="Center" FontSize="12"/>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Đóng" Style="{StaticResource PillButton}" Height="31" Padding="12,0" Margin="0,0,6,0" Click="BtnClose_Click"/>
                         <Button x:Name="BtnRemoteSend" Content="Gửi (Enter)" Style="{StaticResource AccentButton}" Height="31" Padding="14,0" Click="BtnRemoteSend_Click"/>

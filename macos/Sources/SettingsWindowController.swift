@@ -422,11 +422,6 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         btnFb.frame = NSRect(x: 16, y: 220, width: 330, height: 28)
         v.addSubview(btnFb)
 
-        let btnGh = NSButton(title: "GitHub: github.com/RinPT95/RinKey", target: self, action: #selector(onOpenGitHub))
-        btnGh.bezelStyle = .rounded
-        btnGh.frame = NSRect(x: 356, y: 220, width: 240, height: 28)
-        v.addSubview(btnGh)
-
         // Donate Box
         let donateBox = makeCardBox(frame: NSRect(x: 16, y: 112, width: 652, height: 94))
         donateBox.borderColor = NSColor.systemOrange
@@ -468,33 +463,34 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         historyView.autoresizingMask = [.width]
         historyView.textContainer?.widthTracksTextView = true
         historyView.textContainer?.containerSize = NSSize(width: 634, height: CGFloat.greatestFiniteMagnitude)
-        historyView.font = NSFont.systemFont(ofSize: 11.2)
+        historyView.font = NSFont.systemFont(ofSize: 12)
         historyView.textColor = .secondaryLabelColor
         historyView.textContainerInset = NSSize(width: 6, height: 5)
         historyView.string = """
-Lịch sử cập nhật đầy đủ (22 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
-• v2.9.0 (16/12/2026): Nâng cấp toàn diện giao diện chuẩn Liquid Glass UI (Optical Refractive Glass UI) trên Windows & macOS: kính mờ đa tầng, viền khúc xạ Specular Rim 45°, hình học bo góc đồng tâm Concentric Squircle, thanh công cụ nổi Floating Glass Capsules, đồng bộ 26 icon vector kính bán trong suốt Duo-Tone, Logo RV quang học mới nền trong suốt 100%, chuyển động đàn hồi cubic-bezier(0.22, 1, 0.36, 1) mượt nhạy tức thì, bảo toàn 100% tính năng & đóng gói dưới 20 MB.
-• v2.8.7 (15/12/2026): Sửa triệt để lỗi cập nhật 2 kênh, kiểm toán & triệt tiêu 23 lỗi tồn đọng (đồng bộ đa luồng RinSettingsStore, CFGetTypeID Accessibility, đồng hồ đơn điệu uptimeNanoseconds, FIFO gõ tắt trên macOS & Windows) và khóa tự động chống hồi quy.
-• v2.8.6 (14/12/2026): Sửa triệt để lỗi script PowerShell 5.1, chuẩn hóa chạy an toàn trên đường dẫn Tiếng Việt & thiết lập cổng khóa hồi quy tự động.
-• v2.8.5 (14/12/2026): Sửa triệt để lỗi nhảy tên liên hệ vào ô chat Zalo/Messenger, tăng tốc nhận diện Tiếng Việt 0ms & tự nhận diện/cài đặt Font bản vẽ CAD (.dwg/.dxf/.dgn).
-• v2.8.4 (11/12/2026): Gõ tự do viết tắt có Đ (QĐ, BĐS, HĐND), nhận diện Tiếng Việt ngay phím đầu tiên & hiệu ứng thu phóng cửa sổ.
-• v2.8.3 (08/12/2026): Giao diện 2026 Bento 3D Glassmorphism, Logo RV mới & đồng bộ 3 bề mặt tương tác.
-• v2.8.2 (07/12/2026): Bản vá ổn định gõ Tiếng Việt liên tục trên trình duyệt & ứng dụng.
-• v2.8.1 (06/12/2026): Khay hệ thống Flyout Menu bật ngang & tự động dọn tệp tạm bản cũ.
-• v2.8.0 (06/12/2026): Tách phím Móc/Trăng Custom, khôi phục Eng→Vie Alt+Z, chuyển mã RTF đa bảng mã & xác minh kép Google Fonts.
-• v2.7.0 (05/12/2026): Khôi phục dấu E→V, từ điển 201 cụm từ, Quản lý Font & Google Fonts, Gõ tắt từ xa, bảo vệ ô mật khẩu & x64/x86.
-• v2.6.0 (04/12/2026): Giao diện Fluent 2 Hiện đại & Gọn nhẹ, cửa sổ nổi IME Composition & tự khôi phục từ tiếng Anh.
-• v2.5.0 (01/12/2026): Đồng bộ kho GitHub RinPT95/RinKey & tối ưu thanh địa chỉ Chrome/Edge/Excel.
-• v2.4.0 (29/11/2026): Mở rộng hỗ trợ MicroStation V8, đồng bộ VERSION duy nhất & nâng cấp Admin-Safe.
-• v2.3.0 (29/11/2026): Tốc độ gõ Turbo với Raw Input 0ms & luồng macOS CFRunLoop độc lập.
-• v2.2.0 (29/11/2026): Ra mắt bản macOS Universal (Intel & Apple Silicon M1–M4) & tối ưu Dark Mode.
-• v2.1.0 (29/11/2026): Gõ tắt O(1) lock-free, tự phục hồi Hook sau Sleep/Hibernate & khởi động âm thầm --minimized.
-• v2.0.0 (29/11/2026): Tách luồng bàn phím ưu tiên cao độc lập khỏi UI, Task Scheduler không hỏi UAC & CI/CD.
-• v1.4.0 (29/11/2026): Hoàn nguyên phím đúp thông minh & bỏ dấu tự do cho từ đã gõ khi lùi con trỏ.
-• v1.3.0 (28/11/2026): Đặt dấu tự do cuối từ & Tab chuyên dụng CAD / MicroStation (V7/SE/V8i/CE).
-• v1.2.0 (28/11/2026): Gửi phím nguyên tử chống nuốt ký tự, thông tin tác giả & Donate.
-• v1.1.0 (28/11/2026): Phím tắt F1–F12, gõ tắt đa dòng tự khớp HOA/thường & quy tắc riêng từng ứng dụng.
-• v1.0.0 (25/11/2026): Phiên bản khởi tạo RinKey: Telex, VNI, VIQR, 18 bảng mã Tiếng Việt & Dark Mode.
+Lịch sử cập nhật (23 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
+• v2.10.0 (18/12/2026): Làm mới toàn bộ giao diện Liquid Glass 2
+• v2.9.0 (16/12/2026): Giao diện Liquid Glass UI trên Windows & macOS
+• v2.8.7 (15/12/2026): Sửa triệt để lỗi cập nhật tự động
+• v2.8.6 (14/12/2026): Sửa script cài môi trường máy mới
+• v2.8.5 (14/12/2026): Nhận diện Font bản vẽ CAD, sửa lỗi gõ Zalo / Messenger
+• v2.8.4 (11/12/2026): Gõ viết tắt có Đ, nhận diện phím đầu trên Chrome
+• v2.8.3 (08/12/2026): Giao diện Bento 3D, Logo RV mới
+• v2.8.2 (07/12/2026): Ổn định gõ trên trình duyệt & khay hệ thống
+• v2.8.1 (06/12/2026): Menu khay dạng Flyout, dọn tệp tạm
+• v2.8.0 (06/12/2026): Tăng hiệu năng lõi, khôi phục Eng → Vie (Alt+Z)
+• v2.7.0 (05/12/2026): Khôi phục dấu E → V, Quản lý Font, Gõ tắt từ xa
+• v2.6.0 (04/12/2026): Giao diện Fluent 2 & chế độ Gọn nhẹ
+• v2.5.0 (01/12/2026): Chuẩn hóa thương hiệu, tối ưu thanh địa chỉ trình duyệt
+• v2.4.0 (29/11/2026): Hỗ trợ MicroStation V8
+• v2.3.0 (29/11/2026): Tăng tốc gõ Turbo (Raw Input)
+• v2.2.0 (29/11/2026): Ra mắt bản macOS Universal
+• v2.1.0 (29/11/2026): Gia cố đa luồng, tự phục hồi Hook
+• v2.0.0 (29/11/2026): Hook luồng riêng, tự khởi động cùng Windows
+• v1.4.0 (29/11/2026): Hoàn nguyên phím đúp thông minh
+• v1.3.0 (28/11/2026): Đặt dấu tự do, Tab CAD / MicroStation
+• v1.2.0 (28/11/2026): Gửi phím nguyên tử chống nuốt ký tự
+• v1.1.0 (28/11/2026): Phím tắt F1–F12, quy tắc theo ứng dụng
+• v1.0.0 (25/11/2026): Phiên bản khởi tạo: Telex, VNI, VIQR, 18 bảng mã
 """
         historyScroll.documentView = historyView
         v.addSubview(historyScroll)
@@ -774,10 +770,6 @@ Lịch sử cập nhật đầy đủ (22 phiên bản: v1.0.0 → v\(RinSystemM
 
     @objc private func onOpenFacebook() {
         if let u = URL(string: RinSystemMacService.facebookUrl) { NSWorkspace.shared.open(u) }
-    }
-
-    @objc private func onOpenGitHub() {
-        if let u = URL(string: RinSystemMacService.githubUrl) { NSWorkspace.shared.open(u) }
     }
 
     @objc private func onCopyDonate() {

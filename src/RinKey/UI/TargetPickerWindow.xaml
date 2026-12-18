@@ -7,11 +7,12 @@
         WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" Topmost="True"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
 
     <Border x:Name="RootPickerBorder" Margin="10"
             BorderBrush="{DynamicResource PopupRimBorderBrush}"
-            BorderThickness="1.2" CornerRadius="18"
+            BorderThickness="1.2" CornerRadius="20"
             Background="{DynamicResource PopoverGlassBrush}"
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
@@ -22,14 +23,14 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Rectangle Grid.RowSpan="3" Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Grid.RowSpan="3" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
             <Border Grid.Row="0" Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
 
             <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,2,0,0">
                     <Image Source="{StaticResource Icon3D_TargetCrosshair}" Width="18" Height="18" Margin="0,0,8,0"/>
-                    <TextBlock Text="Chọn cửa sổ ứng dụng mục tiêu" FontWeight="Bold" FontSize="13.5"
+                    <TextBlock Text="Chọn cửa sổ ứng dụng mục tiêu" FontWeight="Bold" FontSize="13"
                                Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Button Style="{StaticResource TitleBarCloseButton}" HorizontalAlignment="Right" Margin="0,2,8,0" ToolTip="Đóng" Click="BtnCancel_Click">
@@ -41,9 +42,9 @@
 
             <StackPanel Grid.Row="1" Margin="18,8,18,12">
                 <TextBlock Text="Nhấn giữ tâm ngắm bên dưới rồi kéo thả vào cửa sổ ứng dụng bạn muốn chọn (hỗ trợ cả UWP, AutoCAD &amp; Game):"
-                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.3" Margin="0,0,0,12"/>
+                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12"/>
 
-                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="13" Padding="14,12">
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14,12">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="BtnCrosshair" Width="52" Height="52" CornerRadius="16"
                                 Background="{DynamicResource AccentPillBrush}"
@@ -56,8 +57,8 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="Tiến trình đang trỏ:" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <TextBlock x:Name="TxtDetectedExe" Text="(Chưa chọn cửa sổ)" FontSize="15" FontWeight="Bold"
+                            <TextBlock Text="Tiến trình đang trỏ:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock x:Name="TxtDetectedExe" Text="(Chưa chọn cửa sổ)" FontSize="16" FontWeight="Bold"
                                        Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>

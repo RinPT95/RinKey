@@ -7,16 +7,17 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
     <Grid x:Name="RootRestoreBorder" Margin="10">
-        <Border CornerRadius="18" Background="#55030712" IsHitTestVisible="False"
+        <Border CornerRadius="20" Background="#55030712" IsHitTestVisible="False"
                 Effect="{StaticResource PopoverAmbientShadow}"/>
         <Border Background="{DynamicResource PopoverGlassBrush}"
                 BorderBrush="{DynamicResource PopupRimBorderBrush}"
-                BorderThickness="1.2" CornerRadius="18"
+                BorderThickness="1.2" CornerRadius="20"
                 ClipToBounds="True">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
             <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
             <StackPanel Margin="18,16">
@@ -31,9 +32,9 @@
                         <Image Source="{StaticResource Icon3D_SparkleRestore}" Width="20" Height="20"/>
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="Khôi phục dấu Tiếng Việt (E → V)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="Khôi phục dấu Tiếng Việt (E → V)" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                         <TextBlock Text="Xem trước và chỉnh sửa (nếu cần) đoạn văn vừa gõ trước khi thay thế:"
-                                   TextWrapping="Wrap" FontSize="11.8" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="3" Style="{StaticResource TitleBarCloseButton}" VerticalAlignment="Top" ToolTip="Đóng" Click="BtnCancel_Click">
                         <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Width="10" Height="10" Stretch="Uniform"
@@ -42,13 +43,13 @@
                     </Button>
                 </Grid>
 
-                <TextBlock Text="Văn bản gốc (E):" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="11,8" Margin="0,0,0,10">
-                    <TextBlock x:Name="TxtRawPreview" TextWrapping="Wrap" FontSize="13" FontFamily="Consolas, Segoe UI" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock Text="Văn bản gốc (E):" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtRawPreview" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </Border>
-                <TextBlock Text="Kết quả khôi phục (V — có thể sửa trực tiếp):" FontSize="11.5" Foreground="{DynamicResource CadAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBlock Text="Kết quả khôi phục (V — có thể sửa trực tiếp):" FontSize="12" Foreground="{DynamicResource CadAccentBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                 <TextBox x:Name="TxtRestoredPreview" MinHeight="54" MaxHeight="140" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                         FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,14" PreviewKeyDown="TxtRestoredPreview_PreviewKeyDown"/>
+                         FontSize="13" FontWeight="SemiBold" Margin="0,0,0,14" PreviewKeyDown="TxtRestoredPreview_PreviewKeyDown"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Hủy (Esc)" Style="{StaticResource PillButton}" IsCancel="True" Height="32" Padding="14,0" Margin="0,0,8,0" Click="BtnCancel_Click"/>
                     <Button Content="✓ Thay thế ngay (Enter)" Style="{StaticResource AccentButton}" IsDefault="True" Height="32" Padding="16,0" Click="BtnConfirm_Click"/>

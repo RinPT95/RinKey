@@ -7,16 +7,17 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
     <Grid x:Name="RootPromptBorder" Margin="10">
-        <Border CornerRadius="18" Background="#55030712" IsHitTestVisible="False"
+        <Border CornerRadius="20" Background="#55030712" IsHitTestVisible="False"
                 Effect="{StaticResource PopoverAmbientShadow}"/>
         <Border Background="{DynamicResource PopoverGlassBrush}"
                 BorderBrush="{DynamicResource PopupRimBorderBrush}"
-                BorderThickness="1.2" CornerRadius="18"
+                BorderThickness="1.2" CornerRadius="20"
                 ClipToBounds="True">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
             <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
 
@@ -35,14 +36,14 @@
                         <Image Source="{StaticResource Icon3D_Fonts}" Width="21" Height="21"/>
                     </Border>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Phát hiện Font bản vẽ CAD chưa có trên máy" FontSize="15.5" FontWeight="Bold"
+                        <TextBlock Text="Phát hiện Font bản vẽ CAD chưa có trên máy" FontSize="16" FontWeight="Bold"
                                    Foreground="{DynamicResource CadAccentBrush}" TextWrapping="Wrap"/>
                         <TextBlock x:Name="TxtDrawingSubtitle" Text="Bản vẽ đang dùng font Tiếng Việt chưa cài đặt nên CAD hiển thị sai dấu."
                                    TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                     </StackPanel>
                     <Border Grid.Column="4" Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}"
                             BorderThickness="1" CornerRadius="8" Padding="10,4" VerticalAlignment="Top">
-                        <TextBlock x:Name="TxtSyncedEncodingBadge" Text="Đồng bộ: TCVN3 (ABC)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
+                        <TextBlock x:Name="TxtSyncedEncodingBadge" Text="Đồng bộ: TCVN3 (ABC)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
                     </Border>
                     <Button Grid.Column="6" Style="{StaticResource TitleBarCloseButton}" VerticalAlignment="Top" ToolTip="Đóng" Click="BtnDismiss_Click">
                         <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Width="10" Height="10" Stretch="Uniform"
@@ -51,7 +52,7 @@
                     </Button>
                 </Grid>
 
-                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8" Margin="0,2,0,11" MaxHeight="205">
+                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,2,0,11" MaxHeight="205">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl x:Name="ListMissingFonts">
                             <ItemsControl.ItemTemplate>
@@ -64,13 +65,13 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding NormalizedName}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="{Binding NormalizedName}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                 <TextBlock Text=" · " FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
-                                                <TextBlock Text="{Binding TypeLabel}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TypeLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding EncodingLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="1" Text="{Binding EncodingLabel}" FontSize="12" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="2" Text="{Binding StatusLabel}" FontSize="12" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
@@ -82,11 +83,11 @@
 
                 <CheckBox x:Name="ChkInstallFullPack" Margin="0,0,0,7">
                     <TextBlock Text="Cài luôn trọn bộ 350 Font CAD Tiếng Việt tiêu chuẩn (.SHX + .Vn + VNI) vào Windows &amp; CAD"
-                               TextWrapping="Wrap" FontSize="12.3" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </CheckBox>
                 <CheckBox x:Name="ChkCopyShxBesideDwg" Margin="0,0,0,10">
                     <TextBlock Text="Sao chép thêm bản sao font .SHX vào cùng thư mục chứa file bản vẽ đang mở"
-                               TextWrapping="Wrap" FontSize="12.3" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </CheckBox>
 
                 <TextBlock x:Name="TxtProgressStatus" Text="" Visibility="Collapsed"

@@ -6,15 +6,16 @@
         Deactivated="Window_Deactivated" SizeChanged="Window_SizeChanged"
         PreviewKeyDown="Window_PreviewKeyDown"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
     <Border x:Name="RootPopupBorder"
             Background="{DynamicResource PopoverGlassBrush}"
             BorderBrush="{DynamicResource PopupRimBorderBrush}"
-            BorderThickness="1.15" CornerRadius="18" Margin="10"
+            BorderThickness="1.15" CornerRadius="16" Margin="10"
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.7" IsHitTestVisible="False"/>
+            <Border CornerRadius="15" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.7" IsHitTestVisible="False"/>
             <Border Height="1.1" VerticalAlignment="Top" Margin="16,0,16,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
             <StackPanel Margin="14,13">
@@ -22,13 +23,13 @@
             <Grid Margin="0,0,0,10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="25" Height="25" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="RinKey" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="RinKey" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtPopupVersion" Text="v2.9.0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock x:Name="TxtPopupVersion" Text="v2.10.0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                     </Border>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border x:Name="BdPopupLiveState" Background="{DynamicResource GreenVSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="7" Padding="8,2" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <Border x:Name="BdPopupLiveState" Background="{DynamicResource GreenVSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,4,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtPopupLiveState" Text="● Vie" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource GreenVBrush}"/>
                     </Border>
                     <Button x:Name="BtnPopupTheme" Focusable="False" ToolTip="Đổi chế độ Sáng / Tối" Style="{StaticResource TitleBarButton}" Width="28" Height="26" Click="BtnPopupTheme_Click">
@@ -62,14 +63,14 @@
 
                 <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="3">
                     <UniformGrid Columns="2">
-                        <Button x:Name="BtnMechHook" Focusable="False" FontWeight="SemiBold" FontSize="11.8" Height="31" Padding="0"
+                        <Button x:Name="BtnMechHook" Focusable="False" FontWeight="SemiBold" FontSize="12" Height="31" Padding="0"
                                 Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechHook_Click">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Image Source="{StaticResource Icon3D_Hook}" Width="13" Height="13" Margin="0,0,4,0"/>
                                 <TextBlock Text="Hook" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="BtnMechIme" Focusable="False" Content="IME" FontWeight="SemiBold" FontSize="11.8" Height="31" Padding="0"
+                        <Button x:Name="BtnMechIme" Focusable="False" Content="IME" FontWeight="SemiBold" FontSize="12" Height="31" Padding="0"
                                 Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechIme_Click"/>
                     </UniformGrid>
                 </Border>
@@ -79,8 +80,8 @@
 
             <!-- Input Method Selector -->
             <DockPanel Margin="0,0,0,5">
-                <TextBlock x:Name="LblPopupMethod" Text="KIỂU GÕ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="TxtInputMethodHint" Text="Đang dùng: Telex" FontSize="10.5"
+                <TextBlock x:Name="LblPopupMethod" Text="KIỂU GÕ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtInputMethodHint" Text="Đang dùng: Telex" FontSize="11"
                            Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
             </DockPanel>
             <UniformGrid Columns="3" Margin="0,0,0,9">
@@ -91,8 +92,8 @@
 
             <!-- Encoding Selector -->
             <DockPanel Margin="0,0,0,5">
-                <TextBlock x:Name="LblPopupEncoding" Text="BẢNG MÃ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="TxtEncodingHint" Text="Unicode" FontSize="10.5"
+                <TextBlock x:Name="LblPopupEncoding" Text="BẢNG MÃ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtEncodingHint" Text="Unicode" FontSize="11"
                            Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
             </DockPanel>
             <UniformGrid Columns="4" Margin="0,0,0,10">
@@ -107,14 +108,14 @@
                 <Button x:Name="BtnCardSpell" Focusable="False" Style="{StaticResource PillButton}" Margin="0,0,4,0" Height="64" Padding="4" Click="BtnCardSpell_Click" MouseEnter="NonFlyoutArea_MouseEnter">
                     <StackPanel HorizontalAlignment="Center">
                         <Image Source="{StaticResource Icon3D_SpellCheck}" Width="20" Height="20" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="LblCardSpell" Text="Chính tả" FontSize="11.5" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblCardSpell" Text="Chính tả" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="TxtSpellState" Text="Đang bật ✓" FontSize="10" Opacity="0.86" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="BtnCardMacro" Focusable="False" Style="{StaticResource PillButton}" Margin="2,0,2,0" Height="64" Padding="4" Click="BtnCardMacro_Click" MouseEnter="NonFlyoutArea_MouseEnter">
                     <StackPanel HorizontalAlignment="Center">
                         <Image Source="{StaticResource Icon3D_Macros}" Width="20" Height="20" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="LblCardMacro" Text="Gõ tắt" FontSize="11.5" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblCardMacro" Text="Gõ tắt" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,1" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="TxtMacroState" Text="Đang tắt" FontSize="10" Opacity="0.86" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -184,7 +185,7 @@
             <!-- Horizontal Flyout Submenu 1: Tools, Converter, Font Manager & CAD -->
             <Popup x:Name="PopupTools" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutTools" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="15"
+                <Border x:Name="BdFlyoutTools" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="16"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"
@@ -224,7 +225,7 @@
             <!-- Horizontal Flyout Submenu 2: Macros, Remote Shortcut & Phrase Dictionary -->
             <Popup x:Name="PopupDict" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutDict" MinWidth="312" Margin="8" Padding="8,8" CornerRadius="15"
+                <Border x:Name="BdFlyoutDict" MinWidth="312" Margin="8" Padding="8,8" CornerRadius="16"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"
@@ -258,7 +259,7 @@
             <!-- Horizontal Flyout Submenu 3: Startup, View Mode, C: Cache Cleanup & About/Donate -->
             <Popup x:Name="PopupSystem" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutSystem" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="15"
+                <Border x:Name="BdFlyoutSystem" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="16"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"
@@ -302,7 +303,7 @@
                 <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnSettings_Click">
                     <StackPanel HorizontalAlignment="Center">
                         <Image Source="{StaticResource Icon3D_System}" Width="16" Height="16" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="LblBtnSettings" Text="Cài đặt" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnSettings" Text="Cài đặt" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button Focusable="False" Style="{StaticResource MenuRowButton}" HorizontalContentAlignment="Center" Padding="2,4" Click="BtnRestart_Click">
@@ -322,7 +323,7 @@
                         <Path Data="M 8,1.5 L 8,8 M 4.2,3.8 A 6,6 0 1,0 11.8,3.8" Width="15" Height="15" Stretch="Uniform"
                               Stroke="{DynamicResource RedEBrush}" StrokeThickness="1.75"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="LblBtnExit" Text="Thoát" FontSize="10.5" Foreground="{DynamicResource RedEBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="LblBtnExit" Text="Thoát" FontSize="10" Foreground="{DynamicResource RedEBrush}" Margin="0,3,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </UniformGrid>

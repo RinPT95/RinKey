@@ -6,7 +6,8 @@
         Deactivated="Window_Deactivated"
         PreviewKeyDown="Window_PreviewKeyDown"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        FontFamily="{DynamicResource AppFont}">
 
     <Window.Resources>
         <Style x:Key="CtxMenuItemButton" TargetType="Button">
@@ -14,7 +15,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="FontSize" Value="12.8"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -23,7 +24,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent" BorderThickness="1"
-                                CornerRadius="9" Margin="3,1.5"
+                                CornerRadius="10" Margin="3,1.5"
                                 RenderTransformOrigin="0.5,0.5">
                             <Grid>
                                 <Border x:Name="TopSheen" Height="1" VerticalAlignment="Top" Margin="8,0,8,0"
@@ -64,7 +65,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent" BorderThickness="1"
-                                CornerRadius="9" Margin="3,1.5"
+                                CornerRadius="10" Margin="3,1.5"
                                 RenderTransformOrigin="0.5,0.5">
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -99,14 +100,14 @@
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
         <Grid>
-            <Rectangle Fill="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.55" IsHitTestVisible="False"/>
+            <Border CornerRadius="15" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.55" IsHitTestVisible="False"/>
             <Border Height="1.1" VerticalAlignment="Top" Margin="14,0,14,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
             <StackPanel Margin="5,6">
                 <!-- Non-clickable Header Info Strip -->
                 <StackPanel Orientation="Horizontal" Margin="10,4,10,6" MouseEnter="CloseSubmenus_MouseEnter">
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="19" Height="19" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock x:Name="TxtCtxHeader" Text="RinKey v2.9.0" FontSize="12" FontWeight="SemiBold"
+                    <TextBlock x:Name="TxtCtxHeader" Text="RinKey v2.10.0" FontSize="12" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
 
@@ -137,7 +138,7 @@
                         <TextBlock x:Name="ChkMarkVie" Grid.Column="0" Text="✓" FontWeight="Bold" Foreground="{DynamicResource GreenVBrush}" VerticalAlignment="Center"/>
                         <Image Grid.Column="1" Source="{StaticResource Icon3D_Typing}" Width="15" Height="15" Margin="0,0,8,0"/>
                         <TextBlock x:Name="TxtCtxVie" Grid.Column="2" Text="Vie (V)" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtCtxVieHotkey" Grid.Column="3" Text="Ctrl+Shift" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtCtxVieHotkey" Grid.Column="3" Text="Ctrl+Shift" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                     </Grid>
                 </Button>
 
@@ -153,7 +154,7 @@
                         <TextBlock x:Name="ChkMarkEng" Grid.Column="0" Text="" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                         <Image Grid.Column="1" Source="{StaticResource Icon3D_Fonts}" Width="15" Height="15" Margin="0,0,8,0"/>
                         <TextBlock x:Name="TxtCtxEng" Grid.Column="2" Text="Eng (E)" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtCtxEngHotkey" Grid.Column="3" Text="Ctrl+Shift" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtCtxEngHotkey" Grid.Column="3" Text="Ctrl+Shift" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                     </Grid>
                 </Button>
 
@@ -248,7 +249,7 @@
                 <!-- ================= HORIZONTAL CASCADING SUBMENUS ================= -->
                 <Popup x:Name="SubPopupMethod" Placement="Custom" PlacementTarget="{Binding ElementName=RootMenuBorder}"
                        AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                    <Border x:Name="BdSubMethod" MinWidth="210" Margin="8" Padding="5,6" CornerRadius="14"
+                    <Border x:Name="BdSubMethod" MinWidth="210" Margin="8" Padding="5,6" CornerRadius="16"
                             Background="{DynamicResource PopoverGlassBrush}"
                             BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                             Effect="{StaticResource PopoverAmbientShadow}"
@@ -259,7 +260,7 @@
 
                 <Popup x:Name="SubPopupEncoding" Placement="Custom" PlacementTarget="{Binding ElementName=RootMenuBorder}"
                        AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                    <Border x:Name="BdSubEncoding" MinWidth="226" Margin="8" Padding="5,6" CornerRadius="14"
+                    <Border x:Name="BdSubEncoding" MinWidth="226" Margin="8" Padding="5,6" CornerRadius="16"
                             Background="{DynamicResource PopoverGlassBrush}"
                             BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                             Effect="{StaticResource PopoverAmbientShadow}"
@@ -270,7 +271,7 @@
 
                 <Popup x:Name="SubPopupMechanism" Placement="Custom" PlacementTarget="{Binding ElementName=RootMenuBorder}"
                        AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                    <Border x:Name="BdSubMechanism" MinWidth="230" Margin="8" Padding="5,6" CornerRadius="14"
+                    <Border x:Name="BdSubMechanism" MinWidth="230" Margin="8" Padding="5,6" CornerRadius="16"
                             Background="{DynamicResource PopoverGlassBrush}"
                             BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                             Effect="{StaticResource PopoverAmbientShadow}"
@@ -281,7 +282,7 @@
 
                 <Popup x:Name="SubPopupQuickOptions" Placement="Custom" PlacementTarget="{Binding ElementName=RootMenuBorder}"
                        AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                    <Border x:Name="BdSubQuickOptions" MinWidth="242" Margin="8" Padding="5,6" CornerRadius="14"
+                    <Border x:Name="BdSubQuickOptions" MinWidth="242" Margin="8" Padding="5,6" CornerRadius="16"
                             Background="{DynamicResource PopoverGlassBrush}"
                             BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                             Effect="{StaticResource PopoverAmbientShadow}"
