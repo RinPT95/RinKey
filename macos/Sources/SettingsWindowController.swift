@@ -467,7 +467,8 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         historyView.textColor = .secondaryLabelColor
         historyView.textContainerInset = NSSize(width: 6, height: 5)
         historyView.string = """
-Lịch sử cập nhật (23 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
+Lịch sử cập nhật (24 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
+• v2.10.1 (25/12/2026): Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word
 • v2.10.0 (18/12/2026): Làm mới toàn bộ giao diện Liquid Glass 2
 • v2.9.0 (16/12/2026): Giao diện Liquid Glass UI trên Windows & macOS
 • v2.8.7 (15/12/2026): Sửa triệt để lỗi cập nhật tự động

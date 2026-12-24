@@ -1,4 +1,4 @@
-# Lịch sử cập nhật RinKey (v1.0.0 → v2.10.0)
+# Lịch sử cập nhật RinKey (v1.0.0 → v2.10.1)
 
 > Quy ước: mỗi phiên bản chỉ ghi **một dòng đầu mục chính**, không giải trình chi tiết.
 
@@ -27,3 +27,4 @@
 | **v2.8.7** | 15/12/2026 | Sửa triệt để lỗi cập nhật tự động |
 | **v2.9.0** | 16/12/2026 | Giao diện Liquid Glass UI trên Windows & macOS |
 | **v2.10.0** | 18/12/2026 | Làm mới toàn bộ giao diện Liquid Glass 2 |
+| **v2.10.1** | 25/12/2026 | Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word |

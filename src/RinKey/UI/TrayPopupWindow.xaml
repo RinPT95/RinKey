@@ -25,7 +25,7 @@
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="25" Height="25" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="RinKey" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtPopupVersion" Text="v2.10.0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock x:Name="TxtPopupVersion" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                     </Border>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

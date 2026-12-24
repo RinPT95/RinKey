@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 pushd "%~dp0"
 
-set "APP_VER=2.10.0"
+set "APP_VER=2.10.1"
 if exist "VERSION" for /f "usebackq tokens=1" %%v in ("VERSION") do set "APP_VER=%%v"
 title Tao Goi Phan Phoi Hoan Chinh RinKey v%APP_VER%
 

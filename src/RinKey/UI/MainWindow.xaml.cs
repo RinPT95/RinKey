@@ -442,8 +442,8 @@ public partial class MainWindow : Window
 
         if (HdrVersionHistory != null)
             HdrVersionHistory.Text = en
-                ? $"Version History (23 releases: v1.0.0 → v{SystemService.CurrentVersion})"
-                : $"Lịch sử cập nhật (23 phiên bản: v1.0.0 → v{SystemService.CurrentVersion})";
+                ? $"Version History (24 releases: v1.0.0 → v{SystemService.CurrentVersion})"
+                : $"Lịch sử cập nhật (24 phiên bản: v1.0.0 → v{SystemService.CurrentVersion})";
     }
 
     private static string FormatCleanProcessLabel(string? rawProc)

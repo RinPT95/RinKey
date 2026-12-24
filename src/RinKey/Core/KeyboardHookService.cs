@@ -882,19 +882,10 @@ public sealed class KeyboardHookService : IDisposable
                 : CadFontEngine.DetectOfficeFont(curProc, _settings.Cad, _settings.Encoding);
             if (!det.IsCadProcess) return;
 
-            bool changed = det.ResolvedEncoding != _effectiveEncoding ||
-                           det.PreferClipboardPaste != _cadPreferClipboard ||
-                           det.StatusSummary != _cadStatusSummary;
-
-            if (changed)
+            // v2.10.1: slow CAD/Office detection result is applied ONLY if the same window is still active
+            // (prevents stale TCVN3/clipboard state leaking into Word after a fast CAD -> Word switch).
+            if (ApplyCadDetectionIfStillActive(curHwnd, curProc, det))
             {
-                _effectiveEncoding = det.ResolvedEncoding;
-                _cadPreferClipboard = det.PreferClipboardPaste;
-                _cadStatusSummary = det.StatusSummary;
-                _cachedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
-                    ? InjectionStrategy.ClipboardAtomic
-                    : CompatibilityEngine.ResolveStrategy(curProc, _activeWindowTitle, _activeWindowClass, _settings);
-
                 CadStatusChanged?.Invoke(_cadStatusSummary, _isActiveWindowCad);
                 ActiveAppChanged?.Invoke(curProc, _effectiveVietnamese, _effectiveEncoding, _effectiveMechanism);
             }
@@ -905,6 +896,49 @@ public sealed class KeyboardHookService : IDisposable
             Interlocked.Exchange(ref _cadPollBusy, 0);
         }
     }
+
+    /// <summary>
+    /// v2.10.1: Atomically applies a (slow, off-thread) CAD/Office detection result ONLY while the window it was
+    /// computed for is still the active one. Returns true when state actually changed (caller raises events).
+    /// </summary>
+    private bool ApplyCadDetectionIfStillActive(IntPtr hwnd, string proc, CadDetectionResult det)
+    {
+        lock (_windowSyncLock)
+        {
+            if (hwnd != _activeHwnd || !string.Equals(proc, _activeProcessName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            bool changed = det.ResolvedEncoding != _effectiveEncoding ||
+                           det.PreferClipboardPaste != _cadPreferClipboard ||
+                           det.StatusSummary != _cadStatusSummary;
+            if (!changed) return false;
+
+            _effectiveEncoding = det.ResolvedEncoding;
+            _cadPreferClipboard = det.PreferClipboardPaste;
+            _cadStatusSummary = det.StatusSummary;
+            _cachedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
+                ? InjectionStrategy.ClipboardAtomic
+                : CompatibilityEngine.ResolveStrategy(proc, _activeWindowTitle, _activeWindowClass, _settings);
+            return true;
+        }
+    }
+
+    /// <summary>Deterministic test entry point for the stale CAD-detection guard (v2.10.1).</summary>
+    public bool ApplyCadDetectionForTest(IntPtr hwnd, string proc, CadDetectionResult det)
+        => ApplyCadDetectionIfStillActive(hwnd, proc, det);
+
+    /// <summary>v2.10.1 test hook: simulate focus of a specific (fake) window handle.</summary>
+    public void SimulateWindowFocusForTest(IntPtr hwnd, string proc, string title, string cls)
+    {
+        lock (_windowSyncLock)
+        {
+            _activeHwnd = hwnd;
+            ApplyWindowProfileFast(hwnd, proc, title, cls, runBackgroundProbes: false);
+        }
+    }
+
+    /// <summary>v2.10.1 test hook: background-probe generation counter.</summary>
+    public long WindowRefreshGenerationForTest => Interlocked.Read(ref _windowRefreshGen);
 
     private void ForegroundWindowChangedCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
         int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
@@ -1037,6 +1071,8 @@ public sealed class KeyboardHookService : IDisposable
                     ThreadPool.UnsafeQueueUserWorkItem(_ => VietnameseStateChanged?.Invoke(globalV), null);
             }
             UpdateCadPollTimerState(false);
+            // v2.10.1: invalidate in-flight CAD/Office background probes of the previous window
+            Interlocked.Increment(ref _windowRefreshGen);
             return;
         }
 
@@ -1194,20 +1230,26 @@ public sealed class KeyboardHookService : IDisposable
                     if (likelyCad && hwnd != IntPtr.Zero)
                     {
                         var cadDet = CadFontEngine.DetectForWindow(hwnd, proc, _settings.Cad);
-                        if (Interlocked.Read(ref _windowRefreshGen) != gen) return;
-                        _isActiveWindowCad = cadDet.IsCadProcess;
-                        _cadPreferClipboard = cadDet.PreferClipboardPaste;
-                        _cadStatusSummary = cadDet.StatusSummary;
+                        // v2.10.1: re-check generation INSIDE _windowSyncLock so a newer window switch can never be overwritten.
+                        lock (_windowSyncLock)
+                        {
+                            if (Interlocked.Read(ref _windowRefreshGen) != gen) return;
+                            _isActiveWindowCad = cadDet.IsCadProcess;
+                            _cadPreferClipboard = cadDet.PreferClipboardPaste;
+                            _cadStatusSummary = cadDet.StatusSummary;
+                            if (cadDet.IsCadProcess)
+                            {
+                                newEncoding = cadDet.ResolvedEncoding;
+                                newMechanism = EngineMechanism.Hook;
+                                _effectiveEncoding = newEncoding;
+                                _effectiveMechanism = newMechanism;
+                                _cachedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
+                                    ? InjectionStrategy.ClipboardAtomic
+                                    : CompatibilityEngine.ResolveStrategy(proc, title, cls, _settings);
+                            }
+                        }
                         if (cadDet.IsCadProcess)
                         {
-                            newEncoding = cadDet.ResolvedEncoding;
-                            newMechanism = EngineMechanism.Hook;
-                            _effectiveEncoding = newEncoding;
-                            _effectiveMechanism = newMechanism;
-                            _cachedStrategy = (_cadPreferClipboard || _appForceClipboard || _settings.Cad.AlwaysUseClipboardAllApps)
-                                ? InjectionStrategy.ClipboardAtomic
-                                : CompatibilityEngine.ResolveStrategy(proc, title, cls, _settings);
-
                             if (hwnd != _lastCadNotifiedHwnd || !string.Equals(title, _lastCadNotifiedTitle, StringComparison.Ordinal))
                             {
                                 _lastCadNotifiedHwnd = hwnd;
@@ -1221,10 +1263,16 @@ public sealed class KeyboardHookService : IDisposable
                     if (_isActiveWindowOffice && !_isActiveWindowCad)
                     {
                         var offDet = CadFontEngine.DetectOfficeFont(proc, _settings.Cad, newEncoding);
-                        if (offDet.IsCadProcess && Interlocked.Read(ref _windowRefreshGen) == gen)
+                        if (offDet.IsCadProcess)
                         {
-                            newEncoding = offDet.ResolvedEncoding;
-                            _effectiveEncoding = newEncoding;
+                            lock (_windowSyncLock)
+                            {
+                                if (Interlocked.Read(ref _windowRefreshGen) == gen)
+                                {
+                                    newEncoding = offDet.ResolvedEncoding;
+                                    _effectiveEncoding = newEncoding;
+                                }
+                            }
                         }
                     }
 

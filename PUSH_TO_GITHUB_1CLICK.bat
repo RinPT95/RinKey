@@ -15,7 +15,7 @@ if not exist "src\RinKey\RinKey.csproj" (
     )
 )
 
-set "CUR_VER=2.10.0"
+set "CUR_VER=2.10.1"
 if exist "VERSION" for /f "usebackq tokens=1" %%v in ("VERSION") do set "CUR_VER=%%v"
 title Cap Nhat Version va Day RinKey len GitHub (RinPT95)
 

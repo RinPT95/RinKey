@@ -8,8 +8,8 @@
 #endif
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     2,10,0,0
-PRODUCTVERSION  2,10,0,0
+FILEVERSION     2,10,1,0
+PRODUCTVERSION  2,10,1,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          0x40004L
@@ -22,12 +22,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Tien Pham\0"
             VALUE "FileDescription",  "RinKey Portable (Tu dong tai & cai thu vien cho may moi)\0"
-            VALUE "FileVersion",      "2.10.0.0\0"
+            VALUE "FileVersion",      "2.10.1.0\0"
             VALUE "InternalName",     "RinKey_Portable\0"
             VALUE "LegalCopyright",   "Copyright (C) Tien Pham\0"
-            VALUE "OriginalFilename", "RinKey_Portable_2.10.0.exe\0"
+            VALUE "OriginalFilename", "RinKey_Portable_2.10.1.exe\0"
             VALUE "ProductName",      "RinKey - Bo go Tieng Viet hien dai\0"
-            VALUE "ProductVersion",   "2.10.0\0"
+            VALUE "ProductVersion",   "2.10.1\0"
         END
     END
     BLOCK "VarFileInfo"

@@ -509,6 +509,41 @@ public static class SelfTestRunner
                 CheckBool("PerApp_ChromeRecallsVieAfterTray", true, hookSim.IsEffectiveVietnamese);
             }
 
+            // 22a-2. v2.10.1: a slow (stale) CAD font detection must NEVER leak TCVN3/clipboard into Word after a fast CAD -> Word switch
+            var cadSwCfg = new AppSettings { VietnameseEnabled = true, Encoding = CharacterEncodingType.Unicode };
+            using (var cadSim = new KeyboardHookService(cadSwCfg))
+            {
+                var tcvnDet = new CadDetectionResult(true, "acad.exe", ".VnArial", CharacterEncodingType.Tcvn3Abc, true, "SelfTest CAD TCVN3");
+                cadSim.SimulateWindowFocusForTest("acad.exe", "Drawing1.dwg - AutoCAD", "AfxMDIFrame140u");
+                IntPtr cadHwnd = cadSim.ActiveWindowHandle;
+                cadSim.SimulateWindowFocusForTest("WINWORD.EXE", "Document1 - Word", "OpusApp");
+                CheckBool("CadToWord_StaleCadResultRejected", false, cadSim.ApplyCadDetectionForTest(cadHwnd, "acad.exe", tcvnDet));
+                CheckBool("CadToWord_WordKeepsUnicode", true, cadSim.EffectiveEncoding == CharacterEncodingType.Unicode);
+
+                cadSim.SimulateWindowFocusForTest("acad.exe", "Drawing1.dwg - AutoCAD", "AfxMDIFrame140u");
+                CheckBool("CadActive_DetectionApplied", true,
+                    cadSim.ApplyCadDetectionForTest(cadSim.ActiveWindowHandle, "acad.exe", tcvnDet) &&
+                    cadSim.EffectiveEncoding == CharacterEncodingType.Tcvn3Abc);
+            }
+            using (var cadSim2 = new KeyboardHookService(cadSwCfg))
+            {
+                var tcvnDet2 = new CadDetectionResult(true, "acad.exe", ".VnArial", CharacterEncodingType.Tcvn3Abc, true, "SelfTest CAD TCVN3 #2");
+                IntPtr fakeCad = (IntPtr)0x1111, fakeCad2 = (IntPtr)0x2222, fakeWord = (IntPtr)0x3333;
+                cadSim2.SimulateWindowFocusForTest(fakeCad, "acad.exe", "Drawing1.dwg - AutoCAD", "AfxMDIFrame140u");
+                cadSim2.SimulateWindowFocusForTest(fakeWord, "WINWORD.EXE", "Document1 - Word", "OpusApp");
+                CheckBool("CadToWord_FakeHwnd_StaleRejected", false, cadSim2.ApplyCadDetectionForTest(fakeCad, "acad.exe", tcvnDet2));
+                CheckBool("CadToWord_FakeHwnd_WordKeepsUnicode", true, cadSim2.EffectiveEncoding == CharacterEncodingType.Unicode);
+
+                // Same process, different window (second AutoCAD window): stale result of the first window rejected
+                cadSim2.SimulateWindowFocusForTest(fakeCad2, "acad.exe", "Drawing2.dwg - AutoCAD", "AfxMDIFrame140u");
+                CheckBool("CadSameProcOtherHwnd_StaleRejected", false, cadSim2.ApplyCadDetectionForTest(fakeCad, "acad.exe", tcvnDet2));
+
+                // Unreadable process name (elevated/transient window) must invalidate in-flight background probes
+                long genBefore = cadSim2.WindowRefreshGenerationForTest;
+                cadSim2.SimulateWindowFocusForTest((IntPtr)0x4444, string.Empty, "Administrator", "ConsoleWindowClass");
+                CheckBool("EmptyProcSwitch_InvalidatesBackgroundProbes", true, cadSim2.WindowRefreshGenerationForTest != genBefore);
+            }
+
             // 22b. Custom Tray Context Menu Multi-Monitor & Multi-DPI Screen-Edge Overflow Clamping
             var wa1080 = new System.Windows.Rect(0, 0, 1920, 1040);
             var br = UI.TrayContextMenuWindow.CalculateMenuPlacement(1912, 1036, 274, 348, 225, wa1080);

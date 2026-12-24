@@ -55,7 +55,7 @@
                         <!-- v2.8.4 lock: one TextBlock + Runs so "RinKey" and subtitle sit on the SAME baseline -->
                         <TextBlock VerticalAlignment="Center" TextOptions.TextFormattingMode="Ideal"
                                    LineStackingStrategy="BlockLineHeight" LineHeight="20">
-                            <Run Text="RinKey" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/><Run x:Name="TxtTitleSubtitle" Text="   x64 · 2.10.0" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                            <Run Text="RinKey" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/><Run x:Name="TxtTitleSubtitle" Text="   x64 · 2.10.1" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
                         </TextBlock>
                         <Border x:Name="BadgeAdmin" Visibility="Collapsed" Background="{DynamicResource GreenVPillBrush}"
                                 CornerRadius="6" Padding="7,1,7,2" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -1528,7 +1528,7 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock x:Name="LblSoftwareUpdate" Text="Cập nhật phần mềm" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.10.0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.10.1" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Content="Tự kiểm thử" Style="{StaticResource PillButton}" Margin="0,0,8,0" Click="BtnRunSelfTestOnly_Click"/>
@@ -1551,10 +1551,10 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="RinKey" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <Border Background="{DynamicResource GreenVPillBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.10.0" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
+                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
                                             </Border>
                                         </StackPanel>
-                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.10.0 · Phần mềm gõ Tiếng Việt cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.10.1 · Phần mềm gõ Tiếng Việt cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -1608,8 +1608,8 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Version History: headline only (v2.10.0 -> v1.0.0, 23 releases) -->
-                            <TextBlock x:Name="HdrVersionHistory" Text="Lịch sử cập nhật (23 phiên bản: v1.0.0 → v2.10.0)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,4,0,8"/>
+                            <!-- Version History: headline only (v2.10.1 -> v1.0.0, 24 releases) -->
+                            <TextBlock x:Name="HdrVersionHistory" Text="Lịch sử cập nhật (24 phiên bản: v1.0.0 → v2.10.1)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,4,0,8"/>
 
                             <Border Style="{StaticResource SettingCard}" Padding="12">
                                 <StackPanel>
@@ -1618,12 +1618,20 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <Border Grid.Column="0" Background="{DynamicResource GreenVPillBrush}" CornerRadius="6" Padding="7,1" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.10.0" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
+                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
                                             </Border>
-                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="18/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                                            <TextBlock Grid.Column="2" Text="Làm mới toàn bộ giao diện Liquid Glass 2" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="25/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="2" Text="Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
+
+                                    <Grid Margin="8,5,8,5">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="v2.10.0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="18/12/2026" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="Làm mới toàn bộ giao diện Liquid Glass 2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="8,0"/>
 
                                     <Grid Margin="8,5,8,5">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

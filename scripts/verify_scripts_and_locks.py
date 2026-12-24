@@ -263,9 +263,9 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
         ("src/RinKey/UI/TrayContextMenuWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'ActiveGlassPillBrush']),
         ("src/RinKey/UI/CadFontPromptWindow.xaml", ['AllowsTransparency="True"', 'PopoverGlassBrush', 'PopoverAmbientShadow']),
         ("macos/Sources/SettingsWindowController.swift", [
-            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0", "• v2.10.0"
+            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0", "• v2.10.0", "• v2.10.1"
         ]),
-        ("CHANGELOG.md", ["| **v1.0.0** | 25/11/2026 |", "| **v2.8.7** | 15/12/2026 |", "| **v2.9.0** | 16/12/2026 |", "| **v2.10.0** | 18/12/2026 |"]),
+        ("CHANGELOG.md", ["| **v1.0.0** | 25/11/2026 |", "| **v2.8.7** | 15/12/2026 |", "| **v2.9.0** | 16/12/2026 |", "| **v2.10.0** | 18/12/2026 |", "| **v2.10.1** | 25/12/2026 |"]),
         ("macos/Sources/Models.swift", ["func snapshot()", "saveQueue"]),
         ("macos/Sources/CaretWordReader.swift", ["CFGetTypeID("]),
         ("macos/Sources/KeyboardTapService.swift", ["uptimeNanoseconds", "self.eventTap === tap", "RinSettingsStore.shared.snapshot()"]),
