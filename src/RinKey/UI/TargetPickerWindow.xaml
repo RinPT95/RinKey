@@ -12,7 +12,7 @@
 
     <Border x:Name="RootPickerBorder" Margin="10"
             BorderBrush="{DynamicResource PopupRimBorderBrush}"
-            BorderThickness="1.2" CornerRadius="20"
+            BorderThickness="1.3" CornerRadius="22"
             Background="{DynamicResource PopoverGlassBrush}"
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
@@ -23,8 +23,8 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border CornerRadius="19" Grid.RowSpan="3" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
-            <Border Grid.Row="0" Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
+            <Border CornerRadius="21" Grid.RowSpan="3" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+            <Border Grid.Row="0" Height="1.2" VerticalAlignment="Top" Margin="24,0,24,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
 
             <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
@@ -44,11 +44,11 @@
                 <TextBlock Text="Nhấn giữ tâm ngắm bên dưới rồi kéo thả vào cửa sổ ứng dụng bạn muốn chọn (hỗ trợ cả UWP, AutoCAD &amp; Game):"
                            TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12"/>
 
-                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14,12">
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1.2" CornerRadius="20" Padding="14,12">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border x:Name="BtnCrosshair" Width="52" Height="52" CornerRadius="16"
+                        <Border x:Name="BtnCrosshair" Width="52" Height="52" CornerRadius="18"
                                 Background="{DynamicResource AccentPillBrush}"
-                                BorderBrush="{DynamicResource ActivePillRimBrush}" BorderThickness="1"
+                                BorderBrush="{DynamicResource ActivePillRimBrush}" BorderThickness="1.2"
                                 Cursor="Cross"
                                 MouseLeftButtonDown="BtnCrosshair_MouseDown"
                                 MouseMove="BtnCrosshair_MouseMove"

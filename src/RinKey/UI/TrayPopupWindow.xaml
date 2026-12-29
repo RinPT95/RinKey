@@ -11,25 +11,25 @@
     <Border x:Name="RootPopupBorder"
             Background="{DynamicResource PopoverGlassBrush}"
             BorderBrush="{DynamicResource PopupRimBorderBrush}"
-            BorderThickness="1.15" CornerRadius="16" Margin="10"
+            BorderThickness="1.3" CornerRadius="22" Margin="10"
             ClipToBounds="True"
             Effect="{StaticResource PopoverAmbientShadow}">
         <Grid>
-            <Border CornerRadius="15" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.7" IsHitTestVisible="False"/>
-            <Border Height="1.1" VerticalAlignment="Top" Margin="16,0,16,0"
+            <Border CornerRadius="21" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" Opacity="0.7" IsHitTestVisible="False"/>
+            <Border Height="1.1" VerticalAlignment="Top" Margin="24,0,24,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
-            <StackPanel Margin="14,13">
+            <StackPanel Margin="15,14">
             <!-- Top Header -->
             <Grid Margin="0,0,0,10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="25" Height="25" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="RinKey" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtPopupVersion" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                    <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtPopupVersion" Text="v2.11.0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                     </Border>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border x:Name="BdPopupLiveState" Background="{DynamicResource GreenVSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <Border x:Name="BdPopupLiveState" Background="{DynamicResource GreenVSubtleBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,2" Margin="0,0,4,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtPopupLiveState" Text="● Vie" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource GreenVBrush}"/>
                     </Border>
                     <Button x:Name="BtnPopupTheme" Focusable="False" ToolTip="Đổi chế độ Sáng / Tối" Style="{StaticResource TitleBarButton}" Width="28" Height="26" Click="BtnPopupTheme_Click">
@@ -52,7 +52,7 @@
                     <ColumnDefinition Width="0.92*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="3">
+                <Border Grid.Column="0" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="3">
                     <UniformGrid Columns="2">
                         <Button x:Name="BtnModeV" Focusable="False" Content="V · Vie" FontWeight="Bold" FontSize="12" Height="31" Padding="2,0"
                                 Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnModeV_Click"/>
@@ -61,7 +61,7 @@
                     </UniformGrid>
                 </Border>
 
-                <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="3">
+                <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="3">
                     <UniformGrid Columns="2">
                         <Button x:Name="BtnMechHook" Focusable="False" FontWeight="SemiBold" FontSize="12" Height="31" Padding="0"
                                 Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnMechHook_Click">
@@ -185,7 +185,7 @@
             <!-- Horizontal Flyout Submenu 1: Tools, Converter, Font Manager & CAD -->
             <Popup x:Name="PopupTools" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutTools" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="16"
+                <Border x:Name="BdFlyoutTools" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="22"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"
@@ -225,7 +225,7 @@
             <!-- Horizontal Flyout Submenu 2: Macros, Remote Shortcut & Phrase Dictionary -->
             <Popup x:Name="PopupDict" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutDict" MinWidth="312" Margin="8" Padding="8,8" CornerRadius="16"
+                <Border x:Name="BdFlyoutDict" MinWidth="312" Margin="8" Padding="8,8" CornerRadius="22"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"
@@ -259,7 +259,7 @@
             <!-- Horizontal Flyout Submenu 3: Startup, View Mode, C: Cache Cleanup & About/Donate -->
             <Popup x:Name="PopupSystem" Placement="Custom" PlacementTarget="{Binding ElementName=RootPopupBorder}"
                    AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
-                <Border x:Name="BdFlyoutSystem" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="16"
+                <Border x:Name="BdFlyoutSystem" MinWidth="320" Margin="8" Padding="8,8" CornerRadius="22"
                         Background="{DynamicResource PopoverGlassBrush}"
                         BorderBrush="{DynamicResource PopupRimBorderBrush}" BorderThickness="1.1"
                         Effect="{StaticResource PopoverAmbientShadow}"

@@ -3,18 +3,18 @@
                     xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
     <!-- =========================================================================================
-         RinKey v2.9.0 — LIQUID GLASS UNIFIED OPTICAL ICONOGRAPHY (26 1:1 Semantic Duo-Tone Icons)
-         24x24 Optical Grid · 1.6px Round Caps/Joins · Duo-Tone Translucent Glass · 100% Frozen
+         RinKey v2.11.0 — LIQUID GLASS 3 · AURORA ICE BLUE ICONOGRAPHY (26 1:1 Semantic Duo-Tone Icons)
+         24x24 Optical Grid · 1.65px Round Caps/Joins · Duo-Tone Ice-Blue & Glacier-Mint · 100% Frozen
          ========================================================================================= -->
 
     <LinearGradientBrush x:Key="IconLG_GlassFill" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#4D38BDF8" Offset="0.0"/>
-        <GradientStop Color="#2E10B981" Offset="1.0"/>
+        <GradientStop Color="#595CCBFF" Offset="0.0"/>
+        <GradientStop Color="#332DD4BF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_EmeraldGlass" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#5934D399" Offset="0.0"/>
-        <GradientStop Color="#33059669" Offset="1.0"/>
+        <GradientStop Color="#612DD4BF" Offset="0.0"/>
+        <GradientStop Color="#380D9488" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_AmberGlass" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
@@ -23,19 +23,19 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_PrismAccent" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#BAE6FD" Offset="0.0"/>
-        <GradientStop Color="#38BDF8" Offset="0.52"/>
-        <GradientStop Color="#34D399" Offset="1.0"/>
+        <GradientStop Color="#E0F2FE" Offset="0.0"/>
+        <GradientStop Color="#38BDF8" Offset="0.50"/>
+        <GradientStop Color="#2DD4BF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_PrimaryStrokeBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#7DD3FC" Offset="0.0"/>
-        <GradientStop Color="#0EA5E9" Offset="1.0"/>
+        <GradientStop Color="#0B84D8" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_EmeraldStrokeBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#6EE7B7" Offset="0.0"/>
-        <GradientStop Color="#10B981" Offset="1.0"/>
+        <GradientStop Color="#5EEAD4" Offset="0.0"/>
+        <GradientStop Color="#0D9488" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="IconLG_AmberStrokeBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
@@ -43,12 +43,12 @@
         <GradientStop Color="#F59E0B" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Unified 1.6px / 1.7px Round-Cap Optical Pens -->
+    <!-- Unified 1.65px Round-Cap Optical Pens -->
     <Pen x:Key="IconLG_CyanPen" Brush="{StaticResource IconLG_PrimaryStrokeBrush}" Thickness="1.65" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
     <Pen x:Key="IconLG_EmeraldPen" Brush="{StaticResource IconLG_EmeraldStrokeBrush}" Thickness="1.65" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
     <Pen x:Key="IconLG_AmberPen" Brush="{StaticResource IconLG_AmberStrokeBrush}" Thickness="1.65" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
-    <Pen x:Key="IconLG_SpecularPen" Brush="#D9F0F9FF" Thickness="1.55" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
-    <Pen x:Key="IconLG_RimPen" Brush="#88BAE6FD" Thickness="1.15" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
+    <Pen x:Key="IconLG_SpecularPen" Brush="#E6F0F9FF" Thickness="1.55" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
+    <Pen x:Key="IconLG_RimPen" Brush="#99BAE6FD" Thickness="1.15" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" po:Freeze="True"/>
 
     <!-- 1. GÕ PHÍM (Icon3D_Typing): Liquid Glass Keyboard Capsule + Floating Vietnamese 'Ă' Keycap -->
     <DrawingImage x:Key="Icon3D_Typing" po:Freeze="True">

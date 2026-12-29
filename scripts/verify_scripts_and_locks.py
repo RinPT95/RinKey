@@ -234,21 +234,24 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
         ("src/RinKey/UI/MainWindow.xaml.cs", ["CancelHotkeyCapture("]),
         ("src/RinKey/UI/CadFontPromptWindow.xaml.cs", ["Action<CadDrawingScanResult>?"]),
         ("src/RinKey/App.xaml.cs", ["WaitHandle.WaitAny", "activeScan =>"]),
+        ("src/RinKey/Core/KeyboardHookService.cs", ["Monitor.TryEnter(SettingsService.StateSyncRoot)", "_appStateMirror", "_appRulesSnapshot"]),
         ("src/Bootstrapper/RinKeyPortableBootstrapper.cpp", [".rinkey_version", "hasDotNet8 && ExtractEmbeddedCoreExe"]),
         ("src/RinKey/UI/MainWindow.xaml", [
-            'AllowsTransparency="True"', 'CornerRadius="20"', 'WindowRimBorderBrush', 'GlassInnerSheenBrush',
-            'GlassClusterDivider', 'Icon3D_Brackets', 'Icon3D_AutoCap', 'Icon3D_BackspaceRestore',
+            'AllowsTransparency="True"', 'CornerRadius="28"', 'WindowRimBorderBrush', 'GlassInnerSheenBrush',
+            'GlassClusterDivider', 'IridescentRimBrush', 'Icon3D_Brackets', 'Icon3D_AutoCap', 'Icon3D_BackspaceRestore',
             'Icon3D_TargetCrosshair', 'Icon3D_Diagnostics',
-            'Text="v1.0.0"', 'Text="v2.0.0"', 'Text="v2.8.5"', 'Text="v2.8.6"', 'Text="v2.8.7"', 'Text="v2.9.0"',
+            'Text="v1.0.0"', 'Text="v2.0.0"', 'Text="v2.8.5"', 'Text="v2.8.6"', 'Text="v2.8.7"', 'Text="v2.9.0"', 'Text="v2.10.0"', 'Text="v2.10.1"',
             'FontFamily="{DynamicResource AppFont}"'
         ]),
         ("src/RinKey/UI/Themes/DarkTheme.xaml", [
             'PopoverGlassBrush', 'ActiveGlassPillBrush', 'WindowRimBorderBrush', 'ActivePillRimBrush',
-            'GlassInnerSheenBrush', 'GlassDividerBrush', 'GlassAmbientGlowTopLeftBrush', 'AccentPillBrush'
+            'GlassInnerSheenBrush', 'GlassDividerBrush', 'GlassAmbientGlowTopLeftBrush', 'AccentPillBrush',
+            'IridescentRimBrush', 'NavItemRestBrush'
         ]),
         ("src/RinKey/UI/Themes/LightTheme.xaml", [
             'PopoverGlassBrush', 'ActiveGlassPillBrush', 'WindowRimBorderBrush', 'ActivePillRimBrush',
-            'GlassInnerSheenBrush', 'GlassDividerBrush', 'GlassAmbientGlowTopLeftBrush', 'AccentPillBrush'
+            'GlassInnerSheenBrush', 'GlassDividerBrush', 'GlassAmbientGlowTopLeftBrush', 'AccentPillBrush',
+            'IridescentRimBrush', 'NavItemRestBrush'
         ]),
         ("src/RinKey/UI/Themes/Controls.xaml", [
             'PopoverAmbientShadow', 'GlassClusterDivider', 'KeySpline="0.22,1,0.36,1"', 'Value="0.38"',
@@ -259,13 +262,13 @@ def check_audit_hardening_locks(errors: list[str]) -> None:
             'Icon3D_TargetCrosshair', 'Icon3D_SparkleRestore', 'Icon3D_Diagnostics'
         ]),
         ("src/RinKey/UI/WindowZoomAnimator.cs", ["KeySpline(0.22, 1.0, 0.36, 1.0)", "AnimatePanelEntrance"]),
-        ("src/RinKey/UI/TrayPopupWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'GlassInnerSheenBrush']),
-        ("src/RinKey/UI/TrayContextMenuWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'ActiveGlassPillBrush']),
-        ("src/RinKey/UI/CadFontPromptWindow.xaml", ['AllowsTransparency="True"', 'PopoverGlassBrush', 'PopoverAmbientShadow']),
+        ("src/RinKey/UI/TrayPopupWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'GlassInnerSheenBrush', 'CornerRadius="22"']),
+        ("src/RinKey/UI/TrayContextMenuWindow.xaml", ['PopoverGlassBrush', 'PopoverAmbientShadow', 'ActiveGlassPillBrush', 'CornerRadius="22"']),
+        ("src/RinKey/UI/CadFontPromptWindow.xaml", ['AllowsTransparency="True"', 'PopoverGlassBrush', 'PopoverAmbientShadow', 'CornerRadius="22"']),
         ("macos/Sources/SettingsWindowController.swift", [
-            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0", "• v2.10.0", "• v2.10.1"
+            "NSVisualEffectView", "makeClusterDivider", "• v1.0.0", "• v2.0.0", "• v2.8.5", "• v2.8.6", "• v2.8.7", "• v2.9.0", "• v2.10.0", "• v2.10.1", "• v2.11.0"
         ]),
-        ("CHANGELOG.md", ["| **v1.0.0** | 25/11/2026 |", "| **v2.8.7** | 15/12/2026 |", "| **v2.9.0** | 16/12/2026 |", "| **v2.10.0** | 18/12/2026 |", "| **v2.10.1** | 25/12/2026 |"]),
+        ("CHANGELOG.md", ["| **v1.0.0** | 25/11/2026 |", "| **v2.8.7** | 15/12/2026 |", "| **v2.9.0** | 16/12/2026 |", "| **v2.10.0** | 18/12/2026 |", "| **v2.10.1** | 25/12/2026 |", "| **v2.11.0** | 29/12/2026 |"]),
         ("macos/Sources/Models.swift", ["func snapshot()", "saveQueue"]),
         ("macos/Sources/CaretWordReader.swift", ["CFGetTypeID("]),
         ("macos/Sources/KeyboardTapService.swift", ["uptimeNanoseconds", "self.eventTap === tap", "RinSettingsStore.shared.snapshot()"]),

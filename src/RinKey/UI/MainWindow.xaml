@@ -20,55 +20,55 @@
     </WindowChrome.WindowChrome>
 
     <!-- =========================================================================================
-         v2.10.0 LIQUID GLASS 2 SHELL
-         Window R=20. Floating glass panels R=14 sit 6px from the window edge (20 = 14 + 6),
+         v2.11.0 LIQUID GLASS 3 · AURORA ICE BLUE SHELL
+         Window R=28. Floating glass panels R=20 sit 8px from the window edge (28 = 20 + 8),
          so every corner is concentric and nothing square can poke outside the rounded window.
          ========================================================================================= -->
     <Border x:Name="RootWindowBorder"
             BorderBrush="{DynamicResource WindowRimBorderBrush}"
-            BorderThickness="1.2"
-            CornerRadius="20"
+            BorderThickness="1.35"
+            CornerRadius="28"
             Background="{DynamicResource WindowBgBrush}"
             ClipToBounds="True"
             UseLayoutRounding="True" SnapsToDevicePixels="True"
             TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
         <Grid>
             <!-- Layer 0: aurora glows, rounded like the window so no glow leaks into the transparent corners -->
-            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
-            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
+            <Border CornerRadius="27" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
+            <Border CornerRadius="27" Background="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
             <!-- Top 1px specular sheen -->
-            <Border Height="1" VerticalAlignment="Top" Margin="24,0,24,0"
+            <Border Height="1.15" VerticalAlignment="Top" Margin="32,0,32,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" IsHitTestVisible="False"/>
 
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="44"/>
+                    <RowDefinition Height="46"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
                 <!-- ================= TITLE BAR ================= -->
                 <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
                         <Image Source="pack://application:,,,/Assets/RinKey_Logo.png" Width="24" Height="24" Margin="0,0,10,0"
                                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <!-- v2.8.4 lock: one TextBlock + Runs so "RinKey" and subtitle sit on the SAME baseline -->
                         <TextBlock VerticalAlignment="Center" TextOptions.TextFormattingMode="Ideal"
                                    LineStackingStrategy="BlockLineHeight" LineHeight="20">
-                            <Run Text="RinKey" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/><Run x:Name="TxtTitleSubtitle" Text="   x64 · 2.10.1" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                            <Run Text="RinKey" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/><Run x:Name="TxtTitleSubtitle" Text="   x64 · 2.11.0" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
                         </TextBlock>
                         <Border x:Name="BadgeAdmin" Visibility="Collapsed" Background="{DynamicResource GreenVPillBrush}"
-                                CornerRadius="6" Padding="7,1,7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                CornerRadius="8" Padding="8,1,8,2" Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="ADMIN" FontSize="10" FontWeight="SemiBold" Foreground="#F0FDF9"
                                        VerticalAlignment="Center" LineStackingStrategy="BlockLineHeight" LineHeight="13"/>
                         </Border>
                     </StackPanel>
 
                     <!-- Title bar clusters -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
                         <!-- Cluster 1: workspace & mode -->
                         <Border Background="{DynamicResource SidebarBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}"
-                                BorderThickness="1" CornerRadius="11" Padding="2">
+                                BorderThickness="1.15" CornerRadius="16" Padding="2">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="BtnQuickTheme" ToolTip="Đổi nhanh giao diện Sáng / Tối" Style="{StaticResource TitleBarButton}" Click="BtnQuickTheme_Click">
                                     <Path x:Name="PathQuickTheme" Data="M 8,3.2 A 4.8,4.8 0 1,1 7.99,3.2 Z M 8,0.5 L 8,2 M 8,14 L 8,15.5 M 0.5,8 L 2,8 M 14,8 L 15.5,8 M 2.7,2.7 L 3.8,3.8 M 12.2,12.2 L 13.3,13.3 M 13.3,2.7 L 12.2,3.8 M 3.8,12.2 L 2.7,13.3"
@@ -95,7 +95,7 @@
 
                         <!-- Cluster 2: window state -->
                         <Border Background="{DynamicResource SidebarBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}"
-                                BorderThickness="1" CornerRadius="11" Padding="2">
+                                BorderThickness="1.15" CornerRadius="16" Padding="2">
                             <StackPanel Orientation="Horizontal">
                                 <Button ToolTip="Thu nhỏ xuống thanh tác vụ" Style="{StaticResource TitleBarButton}" Click="BtnMinimize_Click">
                                     <Path Data="M 0,5 L 10,5" Width="10" Height="10" Stretch="None"
@@ -118,11 +118,11 @@
                 </Grid>
 
                 <!-- ================= FLOATING GLASS COMMAND CAPSULE ================= -->
-                <!-- Capsule R=14 · segment track R=11 (padding 3) -> pill R=8 -->
-                <Border Grid.Row="1" Margin="6,0,6,6" CornerRadius="14"
+                <!-- Capsule R=20 · segment track R=19 (padding 3) -> capsule pill R=15 -->
+                <Border Grid.Row="1" Margin="8,0,8,8" CornerRadius="20"
                         Background="{DynamicResource TopBarBgBrush}"
                         BorderBrush="{DynamicResource CardRimBorderBrush}"
-                        BorderThickness="1" Padding="14,8,14,10">
+                        BorderThickness="1.25" Padding="15,8,15,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -137,7 +137,7 @@
                         <!-- Cluster 1: Vie / Eng -->
                         <StackPanel Grid.Column="0">
                             <TextBlock x:Name="LblTopToggle" Text="Chế độ gõ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="4,0,0,4"/>
-                            <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="11" Padding="3">
+                            <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="19" Padding="3">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="BtnTopV" Content="V · Vie" MinWidth="80" Height="30" Padding="11,0" FontWeight="SemiBold" FontSize="13"
                                             Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopV_Click"/>
@@ -179,7 +179,7 @@
                         <!-- Cluster 4: Hook / IME -->
                         <StackPanel Grid.Column="6">
                             <TextBlock x:Name="LblTopMechanism" Text="Cơ chế" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="4,0,0,4"/>
-                            <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="11" Padding="3">
+                            <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="19" Padding="3">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="BtnTopHook" MinWidth="72" Height="30" Padding="10,0" HorizontalContentAlignment="Center" FontWeight="SemiBold" FontSize="13"
                                             Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTopHook_Click">
@@ -199,14 +199,14 @@
                 <!-- ================= BODY: FLOATING SIDEBAR + CONTENT ================= -->
                 <Grid x:Name="ModernViewRoot" Grid.Row="2">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="228"/>
+                        <ColumnDefinition Width="232"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Sidebar panel R=14, inner padding 4 -> nav pill R=10 (concentric) -->
-                    <Border Grid.Column="0" Margin="6,0,3,6" CornerRadius="14" Padding="4"
+                    <!-- Sidebar panel R=20, inner padding 6 -> nav pill R=14 (concentric) -->
+                    <Border Grid.Column="0" Margin="8,0,4,8" CornerRadius="20" Padding="6"
                             Background="{DynamicResource SidebarBgBrush}"
-                            BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1">
+                            BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1.25">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*"/>
@@ -285,14 +285,14 @@
                                 </StackPanel>
                             </ScrollViewer>
 
-                            <!-- Pinned live status capsule (v2.8.4 lock: centered, 2 lines, app name wraps cleanly). R=10 = panel 14 - padding 4 -->
-                            <Border Grid.Row="1" Margin="0,6,0,0" Padding="10,9" CornerRadius="10"
+                            <!-- Pinned live status capsule (v2.8.4 lock: centered, 2 lines, app name wraps cleanly). R=14 = panel 20 - padding 6 -->
+                            <Border Grid.Row="1" Margin="0,6,0,0" Padding="10,9" CornerRadius="14"
                                     Background="{DynamicResource CardBrush}"
-                                    BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
+                                    BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1.15">
                                 <StackPanel HorizontalAlignment="Stretch">
                                     <Border x:Name="BdSidebarStatePill" Background="{DynamicResource GreenVSubtleBrush}"
                                             BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1"
-                                            CornerRadius="6" Padding="10,3" HorizontalAlignment="Center" Margin="0,0,0,7">
+                                            CornerRadius="10" Padding="11,3" HorizontalAlignment="Center" Margin="0,0,0,7">
                                         <TextBlock x:Name="TxtActiveStatusBadge" Text="● Vie (V) · Hook" FontSize="11" FontWeight="SemiBold"
                                                    TextAlignment="Center" Foreground="{DynamicResource GreenVBrush}"/>
                                     </Border>
@@ -307,7 +307,7 @@
                     </Border>
 
                     <!-- Right content scroll area -->
-                    <ScrollViewer x:Name="MainContentScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="9,0,10,6">
+                    <ScrollViewer x:Name="MainContentScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="9,0,10,8">
                         <Grid MaxWidth="825" HorizontalAlignment="Stretch">
 
                         <!-- ==================== TAB 0: GÕ PHÍM (2026 BENTO LAYOUT) ==================== -->
@@ -355,15 +355,15 @@
                                             <TextBlock x:Name="SubTyping" Text="Thử gõ: suawr → sửa · nuwocs → nước · giwx → giữ · arr[0] → arr[0]"
                                                        FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <Button Grid.Column="2" Content="Xoá trắng" Style="{StaticResource PillButton}" FontSize="12" Padding="12,5" VerticalAlignment="Center" Click="BtnClearQuickTest_Click"/>
+                                        <Button Grid.Column="2" Content="Xoá trắng" Style="{StaticResource PillButton}" FontSize="12" Padding="13,5" VerticalAlignment="Center" Click="BtnClearQuickTest_Click"/>
                                     </Grid>
                                     <TextBox x:Name="TxtQuickTypingTest" Height="64" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                              FontSize="13" Padding="12,8" Text="Hôm nay tôi đi học và sửa bản vẽ"/>
                                 </StackPanel>
                             </Border>
 
-                            <!-- Bento Hero Card 2: Browser, Excel & Pro App Compatibility Suite (Matches image_7.png #1) -->
-                            <Border Style="{StaticResource SettingCard}" Padding="16,14" Margin="0,0,0,14">
+                            <!-- Bento Hero Card 2: Browser, Excel & Pro App Compatibility Suite (Iridescent Ice-Aurora Rim) -->
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource IridescentRimBrush}" Padding="16,14" Margin="0,0,0,14">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
@@ -378,8 +378,8 @@
                                             <TextBlock Text="Tối ưu tương thích trình duyệt, Excel &amp; ứng dụng nâng cao" TextWrapping="Wrap" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <TextBlock Text="Đồng bộ Vie / Eng tức thì và xử lý gợi ý tự điền mượt mà trên mọi phần mềm" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
                                         </StackPanel>
-                                        <Border Grid.Column="2" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
-                                            <TextBlock Text="Khuyên bật" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource GreenVSubtleBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="10" Padding="11,4" VerticalAlignment="Center">
+                                            <TextBlock Text="Khuyên bật" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GreenVBrush}"/>
                                         </Border>
                                     </Grid>
 
@@ -504,7 +504,7 @@
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Bỏ dấu tự do cho từ đã gõ trước đó" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <Border Background="{DynamicResource CadBannerBgBrush}" CornerRadius="6" Padding="6,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource CadBannerBgBrush}" CornerRadius="8" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="NỔI BẬT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
                                             </Border>
                                         </StackPanel>
@@ -540,7 +540,7 @@
                                     </DockPanel>
                                     <StackPanel Orientation="Horizontal" Margin="51,8,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Phạm vi khôi phục:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
+                                        <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="3">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button x:Name="BtnEvModeWord" Content="Từ vừa gõ (tức thì)" Height="26" Padding="10,0" FontSize="12" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnEvModeWord_Click"/>
                                                 <Button x:Name="BtnEvModeSentence" Content="Cả câu (hiện xác nhận)" Height="26" Padding="10,0" FontSize="12" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnEvModeSentence_Click"/>
@@ -807,7 +807,7 @@
                                         <CheckBox Grid.Row="4" Grid.Column="2" x:Name="ChkFnF12" Content="F12 / Space — Reset mới bộ gõ" Click="FnHotkey_Changed"/>
                                     </Grid>
 
-                                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,12,0,0">
+                                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="12,9" Margin="0,12,0,0">
                                         <TextBlock x:Name="TxtFnResetHint" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="18"
                                                    Text="Mẹo: Khi cắm bàn phím rời, đổi layout ngôn ngữ hoặc cần làm mới bộ lọc phím, nhấn Ctrl + Shift + Alt + F12 (hoặc Space). Tổ hợp cố định Ctrl + Shift + Alt + Win + F1 (Bật V) / F2 (Tắt E) luôn hoạt động song song."/>
                                     </Border>
@@ -898,7 +898,7 @@
                             <Border Style="{StaticResource SettingCard}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
-                                        <Border DockPanel.Dock="Right" Background="{DynamicResource AccentSubtleBrush}" CornerRadius="6" Padding="8,2">
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource AccentSubtleBrush}" CornerRadius="8" Padding="9,2">
                                             <TextBlock x:Name="TxtMacroCount" Text="0 mục" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                                         </Border>
                                         <TextBlock Text="Danh sách bảng gõ tắt hiện có (nhấn vào dòng để sửa nhanh)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
@@ -1080,15 +1080,15 @@
                                                FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}"
-                                        BorderThickness="1" CornerRadius="6" Padding="11,5" VerticalAlignment="Center">
+                                        BorderThickness="1" CornerRadius="8" Padding="11,5" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtCadHeaderBadge" Text="Font-Aware Auto" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CadAccentBrush}"/>
                                 </Border>
                             </Grid>
 
                             <!-- Live Telemetry Banner -->
-                            <Border Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,11">
+                            <Border Background="{DynamicResource CadBannerBgBrush}" BorderBrush="{DynamicResource CadAccentBrush}" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,0,0,11">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Chẩn đoán CAD" Style="{StaticResource PillButton}" FontSize="12" Padding="10,4" Click="BtnRunCadDiagnostics_Click"/>
+                                    <Button DockPanel.Dock="Right" Content="Chẩn đoán CAD" Style="{StaticResource PillButton}" FontSize="12" Padding="11,4" Click="BtnRunCadDiagnostics_Click"/>
                                     <TextBlock x:Name="TxtCadLiveStatus" Text="Trạng thái: Đang chờ tiến trình AutoCAD / MicroStation..."
                                                FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
                                 </DockPanel>
@@ -1111,7 +1111,7 @@
                             </Border>
 
                             <!-- Card 0 (v2.8.5): CAD Drawing Font Scanner + Missing Font Proposal & Auto-Installer -->
-                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource AccentBrush}">
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource IridescentRimBrush}">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
@@ -1139,7 +1139,7 @@
                                         <Button x:Name="BtnInstallFullCadFontPack" Content="Cài trọn bộ 350 Font CAD VN" Style="{StaticResource PillButton}" Margin="0,0,0,6" Padding="12,6" Click="BtnInstallFullCadFontPack_Click"/>
                                     </WrapPanel>
 
-                                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="10,8">
                                         <StackPanel>
                                             <TextBlock x:Name="TxtCadDrawingScanSummary"
                                                        Text="Chưa quét bản vẽ nào. Khi mở file .dwg/.dxf/.dgn trong AutoCAD hoặc bấm 'Chọn file CAD', RinKey sẽ liệt kê toàn bộ Font và tự đề xuất cài Font thiếu."
@@ -1414,7 +1414,7 @@
 
                             <Border Style="{StaticResource SettingCard}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="17" Padding="3" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <Button x:Name="BtnThemeSystem" Content="Hệ thống" Height="28" Padding="12,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnThemeSystem_Click"/>
                                             <Button x:Name="BtnThemeLight" Content="Sáng" Height="28" Padding="14,0" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnThemeLight_Click"/>
@@ -1433,7 +1433,7 @@
 
                             <Border Style="{StaticResource SettingCard}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="17" Padding="3" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <Button x:Name="BtnLangVi" Content="Vie" MinWidth="56" Height="28" Padding="12,0" FontWeight="Bold" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnLangVi_Click"/>
                                             <Button x:Name="BtnLangEn" Content="Eng" MinWidth="56" Height="28" Padding="12,0" FontWeight="Bold" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnLangEn_Click"/>
@@ -1465,7 +1465,7 @@
                             <Border Style="{StaticResource SettingCard}">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Nghe thử" Style="{StaticResource PillButton}" FontSize="12" Padding="9,4" Margin="0,0,10,0" Click="BtnPreviewSound_Click"/>
+                                        <Button Content="Nghe thử" Style="{StaticResource PillButton}" FontSize="12" Padding="11,4" Margin="0,0,10,0" Click="BtnPreviewSound_Click"/>
                                         <CheckBox x:Name="ChkPlaySound" Style="{StaticResource FluentToggleSwitch}" Click="SettingToggle_Changed"/>
                                     </StackPanel>
                                     <Border DockPanel.Dock="Left" Style="{StaticResource SettingIconBadge}">
@@ -1480,7 +1480,7 @@
 
                             <Border Style="{StaticResource SettingCard}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource CardRimBorderBrush}" BorderThickness="1" CornerRadius="17" Padding="3" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <Button x:Name="BtnTrayGreen" Content="● Xanh lá" Height="28" Padding="10,0" FontSize="12" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTrayColor_Click" Tag="Green"/>
                                             <Button x:Name="BtnTrayBlue" Content="● Xanh dương" Height="28" Padding="10,0" FontSize="12" Style="{StaticResource PillButton}" BorderThickness="0" Click="BtnTrayColor_Click" Tag="Blue"/>
@@ -1528,7 +1528,7 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock x:Name="LblSoftwareUpdate" Text="Cập nhật phần mềm" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.10.1" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        <TextBlock x:Name="TxtUpdateStatus" Text="Phiên bản hiện tại: RinKey x64 · 2.11.0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Content="Tự kiểm thử" Style="{StaticResource PillButton}" Margin="0,0,8,0" Click="BtnRunSelfTestOnly_Click"/>
@@ -1550,16 +1550,16 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="RinKey" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <Border Background="{DynamicResource GreenVPillBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
+                                            <Border Background="{DynamicResource GreenVPillBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="8" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtAboutBadge" Text="v2.11.0" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
                                             </Border>
                                         </StackPanel>
-                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.10.1 · Phần mềm gõ Tiếng Việt cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="TxtAboutSubtitle" Text="x64 · 2.11.0 · Phần mềm gõ Tiếng Việt cho Windows (64-bit / 32-bit) &amp; macOS" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource AccentBrush}" Padding="16,13" Margin="0,0,0,10">
+                            <Border Style="{StaticResource SettingCard}" BorderBrush="{DynamicResource IridescentRimBrush}" Padding="16,13" Margin="0,0,0,10">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                                         <Image Source="{StaticResource Icon3D_About}" Width="17" Height="17" Margin="0,0,7,0" VerticalAlignment="Center"/>
@@ -1586,7 +1586,7 @@
                                         <TextBlock Text="Donate ủng hộ Cafe" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,3"/>
                                         <TextBlock Text="Cảm ơn bạn đã sử dụng RinKey! Mời tác giả một ly cà phê để tiếp thêm động lực phát triển:"
                                                    TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,7"/>
-                                        <Border Background="{DynamicResource SegmentBgBrush}" CornerRadius="8" Padding="12,7">
+                                        <Border Background="{DynamicResource SegmentBgBrush}" CornerRadius="14" Padding="12,7">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                                     <TextBlock Text="Ngân hàng: " FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -1608,22 +1608,30 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Version History: headline only (v2.10.1 -> v1.0.0, 24 releases) -->
-                            <TextBlock x:Name="HdrVersionHistory" Text="Lịch sử cập nhật (24 phiên bản: v1.0.0 → v2.10.1)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,4,0,8"/>
+                            <!-- Version History: headline only (v2.11.0 -> v1.0.0, 25 releases) -->
+                            <TextBlock x:Name="HdrVersionHistory" Text="Lịch sử cập nhật (25 phiên bản: v1.0.0 → v2.11.0)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,4,0,8"/>
 
                             <Border Style="{StaticResource SettingCard}" Padding="12">
                                 <StackPanel>
                                     <!-- Latest Release Highlighted -->
-                                    <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="10" Padding="8,7" Margin="0,0,0,6">
+                                    <Border Background="{DynamicResource SegmentBgBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="14" Padding="9,7" Margin="0,0,0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Background="{DynamicResource GreenVPillBrush}" CornerRadius="6" Padding="7,1" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.10.1" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
+                                            <Border Grid.Column="0" Background="{DynamicResource GreenVPillBrush}" CornerRadius="8" Padding="7,1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtLatestStageVersion" Text="v2.11.0" FontSize="11" FontWeight="Bold" Foreground="#F0FDF9"/>
                                             </Border>
-                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="25/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                                            <TextBlock Grid.Column="2" Text="Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLatestStageDate" Grid.Column="1" Text="29/12/2026" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CadAccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="2" Text="Giao diện Liquid Glass 3 xanh băng, tăng tốc chuyển ứng dụng" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
+
+                                    <Grid Margin="8,5,8,5">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="v2.10.1" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="25/12/2026" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="8,0"/>
 
                                     <Grid Margin="8,5,8,5">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

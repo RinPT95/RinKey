@@ -9,10 +9,10 @@
         FontFamily="{DynamicResource AppFont}">
     <Border Background="{DynamicResource PopoverGlassBrush}"
             BorderBrush="{DynamicResource GreenVRimBrush}"
-            BorderThickness="1.2" CornerRadius="11" Padding="10,5" Margin="6"
+            BorderThickness="1.25" CornerRadius="16" Padding="11,5" Margin="6"
             Effect="{StaticResource PopoverAmbientShadow}">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Background="{DynamicResource GreenVPillBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="6" Padding="6,1.5" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Border Background="{DynamicResource GreenVPillBrush}" BorderBrush="{DynamicResource GreenVRimBrush}" BorderThickness="1" CornerRadius="8" Padding="7,1.5" Margin="0,0,8,0" VerticalAlignment="Center">
                 <TextBlock Text="V · IME" FontSize="10" FontWeight="Bold" Foreground="White"/>
             </Border>
             <TextBlock x:Name="TxtComposition" FontSize="16" FontWeight="SemiBold"

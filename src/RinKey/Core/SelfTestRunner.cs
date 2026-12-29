@@ -544,6 +544,129 @@ public static class SelfTestRunner
                 CheckBool("EmptyProcSwitch_InvalidatesBackgroundProbes", true, cadSim2.WindowRefreshGenerationForTest != genBefore);
             }
 
+            // 22a-3. v2.11.0: Lock-free app-switch Vie/Eng detection while SettingsService.StateSyncRoot is held (e.g. during JSON save)
+            {
+                var lockFreeCfg = new AppSettings
+                {
+                    VietnameseEnabled = true,
+                    AutoRememberPerAppState = true,
+                    SpecialAppRulesEnabled = true,
+                    PlaySwitchSound = false
+                };
+                lockFreeCfg.RememberedAppStates["WINWORD.EXE"] = true;
+                lockFreeCfg.RememberedAppStates["Code.exe"] = false;
+                lockFreeCfg.AppRules.Clear();
+                lockFreeCfg.AppRules.Add(new AppRule { ProcessName = "Zalo.exe", Action = AppRuleAction.ForceVietnamese, Enabled = true });
+                lockFreeCfg.AppRules.Add(new AppRule { ProcessName = "cmd.exe", Action = AppRuleAction.ExcludeVietnamese, Enabled = true });
+
+                using var lfHook = new KeyboardHookService(lockFreeCfg);
+                // Warm up JIT once before measuring contention latency
+                lfHook.SimulateWindowFocusForTest((IntPtr)0x5101, "WINWORD.EXE", "Doc1 - Word", "OpusApp");
+                lfHook.SetVietnameseEnabled(true, playSound: false, rememberForApp: true);
+
+                using var lockHeld = new System.Threading.ManualResetEventSlim(false);
+                using var releaseLock = new System.Threading.ManualResetEventSlim(false);
+                var blocker = new System.Threading.Thread(() =>
+                {
+                    lock (Services.SettingsService.StateSyncRoot)
+                    {
+                        lockHeld.Set();
+                        releaseLock.Wait(300);
+                    }
+                }) { IsBackground = true };
+                blocker.Start();
+                lockHeld.Wait(1000);
+
+                double contendedSwitchMs;
+                bool wordVie, codeEng, zaloForcedVie, cmdExcludedEng, newAppVie, wordToggledBounceEng;
+                try
+                {
+                    var swContended = Stopwatch.StartNew();
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5102, "Code.exe", "Program.cs - VS Code", "Chrome_WidgetWin_1");
+                    codeEng = !lfHook.IsEffectiveVietnamese;
+
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5101, "WINWORD.EXE", "Doc1 - Word", "OpusApp");
+                    wordVie = lfHook.IsEffectiveVietnamese;
+
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5103, "Zalo.exe", "Zalo", "Chrome_WidgetWin_1");
+                    zaloForcedVie = lfHook.IsEffectiveVietnamese;
+
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5104, "cmd.exe", "Command Prompt", "ConsoleWindowClass");
+                    cmdExcludedEng = !lfHook.IsEffectiveVietnamese;
+
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5105, "notepad.exe", "Untitled - Notepad", "Notepad");
+                    newAppVie = lfHook.IsEffectiveVietnamese;
+
+                    // Instant V->E toggle on WINWORD while lock is STILL busy, bounce to Zalo and back -> must stay E!
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5101, "WINWORD.EXE", "Doc1 - Word", "OpusApp");
+                    lfHook.SetVietnameseEnabled(false, playSound: false, rememberForApp: true);
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5103, "Zalo.exe", "Zalo", "Chrome_WidgetWin_1");
+                    lfHook.SimulateWindowFocusForTest((IntPtr)0x5101, "WINWORD.EXE", "Doc1 - Word", "OpusApp");
+                    wordToggledBounceEng = !lfHook.IsEffectiveVietnamese;
+                    swContended.Stop();
+                    contendedSwitchMs = swContended.Elapsed.TotalMilliseconds;
+                }
+                finally
+                {
+                    releaseLock.Set();
+                    blocker.Join(1000);
+                }
+
+                CheckBool("AppSwitch_ContendedLock_CompletesUnder5ms", true, contendedSwitchMs < 5.0);
+                CheckBool("AppSwitch_ContendedLock_RememberedStatesExact", true, wordVie && codeEng && newAppVie);
+                CheckBool("AppSwitch_ContendedLock_ForceAndExcludeRulesExact", true, zaloForcedVie && cmdExcludedEng);
+                CheckBool("AppSwitch_ContendedLock_InstantToggleBounceExact", true, wordToggledBounceEng);
+
+                // Wait briefly for queued background sync to flush unseen app into RememberedAppStates
+                bool persistedNewApp = false;
+                for (int w = 0; w < 25; w++)
+                {
+                    lock (Services.SettingsService.StateSyncRoot)
+                    {
+                        if (lockFreeCfg.RememberedAppStates.ContainsKey("notepad.exe"))
+                        {
+                            persistedNewApp = true;
+                            break;
+                        }
+                    }
+                    System.Threading.Thread.Sleep(5);
+                }
+                CheckBool("AppSwitch_ContendedLock_AsyncPersistsNewApp", true, persistedNewApp);
+
+                // 10,000 simulated rapid app switches benchmark
+                var benchTargets = new (IntPtr Hwnd, string Proc, string Title, string Cls, bool ExpV)[]
+                {
+                    ((IntPtr)0x6101, "chrome.exe", "Google - Chrome", "Chrome_WidgetWin_1", true),
+                    ((IntPtr)0x6102, "Code.exe", "App.cs - VS Code", "Chrome_WidgetWin_1", false),
+                    ((IntPtr)0x6103, "Zalo.exe", "Zalo", "Chrome_WidgetWin_1", true),
+                    ((IntPtr)0x6104, "cmd.exe", "cmd", "ConsoleWindowClass", false),
+                    ((IntPtr)0x6105, "EXCEL.EXE", "Sheet1 - Excel", "XLMAIN", true)
+                };
+                lockFreeCfg.VietnameseEnabled = true;
+                lockFreeCfg.RememberedAppStates["chrome.exe"] = true;
+                lockFreeCfg.RememberedAppStates["EXCEL.EXE"] = true;
+                lfHook.SyncFromSettings();
+
+                var latenciesTicks = new long[10_000];
+                bool all10kExact = true;
+                for (int i = 0; i < 10_000; i++)
+                {
+                    var t = benchTargets[i % benchTargets.Length];
+                    long t0 = Stopwatch.GetTimestamp();
+                    lfHook.SimulateWindowFocusForTest(t.Hwnd, t.Proc, t.Title, t.Cls);
+                    latenciesTicks[i] = Stopwatch.GetTimestamp() - t0;
+                    if (lfHook.IsEffectiveVietnamese != t.ExpV) all10kExact = false;
+                }
+                Array.Sort(latenciesTicks);
+                double tickToUs = 1_000_000.0 / Stopwatch.Frequency;
+                long sumTicks = 0;
+                for (int i = 0; i < latenciesTicks.Length; i++) sumTicks += latenciesTicks[i];
+                double avgUs = (sumTicks / 10_000.0) * tickToUs;
+                double p99Us = latenciesTicks[9_900] * tickToUs;
+                sb.AppendLine($"[PERF] 10,000 App-Switch Vie/Eng Sync: avg={avgUs:F2} us, p99={p99Us:F2} us, contended8Switches={contendedSwitchMs:F3} ms");
+                CheckBool("AppSwitch_10kRapidSwitches_100PctAccurateAndSubMillisecond", true, all10kExact && avgUs < 250.0);
+            }
+
             // 22b. Custom Tray Context Menu Multi-Monitor & Multi-DPI Screen-Edge Overflow Clamping
             var wa1080 = new System.Windows.Rect(0, 0, 1920, 1040);
             var br = UI.TrayContextMenuWindow.CalculateMenuPlacement(1912, 1036, 274, 348, 225, wa1080);
@@ -897,7 +1020,8 @@ public static class SelfTestRunner
                 string[] requiredGlassTokens =
                 {
                     "WindowBgBrush", "SidebarBgBrush", "SurfaceBrush", "PopoverGlassBrush", "CardBrush",
-                    "CardHoverBrush", "ActiveGlassPillBrush", "InputBgBrush", "SegmentBgBrush",
+                    "CardHoverBrush", "ActiveGlassPillBrush", "NavItemRestBrush", "NavItemRestRimBrush", "IridescentRimBrush",
+                    "InputBgBrush", "SegmentBgBrush",
                     "BorderBrush", "BorderSubtleBrush", "GlassDividerBrush", "GlassInnerSheenBrush",
                     "WindowRimBorderBrush", "CardRimBorderBrush", "PopupRimBorderBrush", "ActivePillRimBrush",
                     "GlassAmbientGlowTopLeftBrush", "GlassAmbientGlowBottomRightBrush",

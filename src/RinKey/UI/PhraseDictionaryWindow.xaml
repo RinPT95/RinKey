@@ -19,12 +19,12 @@
     <Border x:Name="RootDictBorder"
             Background="{DynamicResource WindowBgBrush}"
             BorderBrush="{DynamicResource WindowRimBorderBrush}"
-            BorderThickness="1.2" CornerRadius="20"
+            BorderThickness="1.35" CornerRadius="28"
             ClipToBounds="True">
         <Grid>
-            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
-            <Border CornerRadius="19" Background="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
-            <Border Height="1.2" VerticalAlignment="Top" Margin="18,0,18,0"
+            <Border CornerRadius="27" Background="{DynamicResource GlassAmbientGlowTopLeftBrush}" IsHitTestVisible="False"/>
+            <Border CornerRadius="27" Background="{DynamicResource GlassAmbientGlowBottomRightBrush}" IsHitTestVisible="False"/>
+            <Border Height="1.2" VerticalAlignment="Top" Margin="30,0,30,0"
                     Background="{DynamicResource GlassInnerSheenBrush}" Opacity="0.85" IsHitTestVisible="False"/>
 
             <Grid Margin="18,14,18,16">

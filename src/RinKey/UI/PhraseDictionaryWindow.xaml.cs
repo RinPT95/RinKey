@@ -60,8 +60,8 @@ public partial class PhraseDictionaryWindow : Window
         if (RootDictBorder != null)
         {
             bool isMax = WindowState == WindowState.Maximized;
-            RootDictBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(20);
-            RootDictBorder.BorderThickness = isMax ? new Thickness(0) : new Thickness(1.2);
+            RootDictBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(28);
+            RootDictBorder.BorderThickness = isMax ? new Thickness(0) : new Thickness(1.35);
         }
     }
 

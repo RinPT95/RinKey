@@ -89,13 +89,14 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         root.autoresizingMask = [.width, .height]
         win.contentView = root
 
-        // Top Floating Liquid Glass Command Capsule (Grouped Control Clusters)
-        let headerBox = makeCardBox(frame: NSRect(x: 16, y: 478, width: 708, height: 72), cornerRadius: 16)
+        // Top Floating Liquid Glass 3 Command Capsule (Grouped Control Clusters)
+        let headerBox = makeCardBox(frame: NSRect(x: 16, y: 478, width: 708, height: 72), cornerRadius: 20)
         headerBox.autoresizingMask = [.width, .minYMargin]
         root.addSubview(headerBox)
 
         headerBox.addSubview(makeLabel("CHẾ ĐỘ GÕ", frame: NSRect(x: 14, y: 43, width: 95, height: 16), size: 10.5, secondary: true))
         segModeVE = NSSegmentedControl(labels: ["V · Vie", "E · Eng"], trackingMode: .selectOne, target: self, action: #selector(onModeVEChanged))
+        segModeVE.selectedSegmentTintColor = NSColor(calibratedRed: 0.12, green: 0.62, blue: 0.94, alpha: 1.0)
         segModeVE.frame = NSRect(x: 14, y: 13, width: 202, height: 26)
         headerBox.addSubview(segModeVE)
 
@@ -467,7 +468,8 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
         historyView.textColor = .secondaryLabelColor
         historyView.textContainerInset = NSSize(width: 6, height: 5)
         historyView.string = """
-Lịch sử cập nhật (24 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
+Lịch sử cập nhật (25 phiên bản: v1.0.0 → v\(RinSystemMacService.version)):
+• v2.11.0 (29/12/2026): Giao diện Liquid Glass 3 xanh băng, tăng tốc chuyển ứng dụng
 • v2.10.1 (25/12/2026): Sửa chuyển mã chậm/sai khi đổi từ CAD sang Word
 • v2.10.0 (18/12/2026): Làm mới toàn bộ giao diện Liquid Glass 2
 • v2.9.0 (16/12/2026): Giao diện Liquid Glass UI trên Windows & macOS
@@ -785,7 +787,7 @@ Lịch sử cập nhật (24 phiên bản: v1.0.0 → v\(RinSystemMacService.ver
 
     // MARK: - UI Factory Helpers
 
-    private func makeCardBox(frame: NSRect, cornerRadius: CGFloat = 14) -> NSBox {
+    private func makeCardBox(frame: NSRect, cornerRadius: CGFloat = 20) -> NSBox {
         let box = NSBox(frame: frame)
         box.boxType = .custom
         box.titlePosition = .noTitle
@@ -794,16 +796,16 @@ Lịch sử cập nhật (24 phiên bản: v1.0.0 → v\(RinSystemMacService.ver
         box.fillColor = NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return isDark
-                ? NSColor(calibratedRed: 0.08, green: 0.12, blue: 0.20, alpha: 0.62)
-                : NSColor(calibratedWhite: 1.0, alpha: 0.74)
+                ? NSColor(calibratedRed: 0.08, green: 0.14, blue: 0.24, alpha: 0.64)
+                : NSColor(calibratedRed: 0.97, green: 0.99, blue: 1.00, alpha: 0.80)
         }
         box.borderColor = NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return isDark
-                ? NSColor(calibratedWhite: 1.0, alpha: 0.22)
-                : NSColor(calibratedRed: 0.05, green: 0.38, blue: 0.60, alpha: 0.24)
+                ? NSColor(calibratedRed: 0.73, green: 0.90, blue: 0.99, alpha: 0.30)
+                : NSColor(calibratedRed: 0.35, green: 0.74, blue: 0.98, alpha: 0.44)
         }
-        box.borderWidth = 1
+        box.borderWidth = 1.2
         box.wantsLayer = true
 
         // Top 1px inner specular refraction highlight along the upper glass rim
@@ -816,7 +818,7 @@ Lịch sử cập nhật (24 phiên bản: v1.0.0 → v\(RinSystemMacService.ver
         sheen.borderWidth = 0
         sheen.fillColor = NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return NSColor(calibratedWhite: 1.0, alpha: isDark ? 0.28 : 0.85)
+            return NSColor(calibratedWhite: 1.0, alpha: isDark ? 0.34 : 0.90)
         }
         sheen.autoresizingMask = [.width, .minYMargin]
         box.addSubview(sheen)

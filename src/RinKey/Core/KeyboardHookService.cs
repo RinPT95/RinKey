@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -145,13 +146,36 @@ public sealed class KeyboardHookService : IDisposable
     public bool IsBrowserOmniboxLikely => _browserOmniboxLikely;
     public string CadStatusSummary => _cadStatusSummary;
 
+    // v2.11.0: Non-blocking snapshots so WH_KEYBOARD_LL / app-switch never stalls when SettingsService.Save() holds StateSyncRoot
+    private volatile AppRule[] _appRulesSnapshot = Array.Empty<AppRule>();
+    private readonly ConcurrentDictionary<string, bool> _appStateMirror = new(StringComparer.OrdinalIgnoreCase);
+
     public KeyboardHookService(AppSettings settings)
     {
         _settings = settings;
         _effectiveVietnamese = settings.VietnameseEnabled;
         _effectiveEncoding = settings.Encoding;
         _effectiveMechanism = settings.Mechanism;
+        RefreshSettingsMirrorNonBlocking();
         MacroEngine.InvalidateCache(settings);
+    }
+
+    private void RefreshSettingsMirrorNonBlocking()
+    {
+        if (!Monitor.TryEnter(SettingsService.StateSyncRoot)) return;
+        try
+        {
+            _appRulesSnapshot = _settings.AppRules.Count == 0 ? Array.Empty<AppRule>() : _settings.AppRules.ToArray();
+            _appStateMirror.Clear();
+            foreach (var kv in _settings.RememberedAppStates)
+            {
+                _appStateMirror[kv.Key] = kv.Value;
+            }
+        }
+        finally
+        {
+            Monitor.Exit(SettingsService.StateSyncRoot);
+        }
     }
 
     public void Start()
@@ -401,7 +425,7 @@ public sealed class KeyboardHookService : IDisposable
         NativeMethods.RI_MOUSE_BUTTON_4_DOWN |
         NativeMethods.RI_MOUSE_BUTTON_5_DOWN;
 
-    private static IntPtr ResolveActivatableClickedWindow()
+    private IntPtr ResolveActivatableClickedWindow()
     {
         if (NativeMethods.GetCursorPos(out var pt))
         {
@@ -411,6 +435,14 @@ public sealed class KeyboardHookService : IDisposable
                 IntPtr root = NativeMethods.GetAncestor(hit, NativeMethods.GA_ROOTOWNER);
                 if (root == IntPtr.Zero) root = NativeMethods.GetAncestor(hit, NativeMethods.GA_ROOT);
                 if (root == IntPtr.Zero) root = hit;
+
+                // v2.11.0: Same-window click fast-path (skips Win32 class/style/process queries on 98%+ of clicks)
+                IntPtr curActive = _activeHwnd;
+                if (root == curActive && curActive != IntPtr.Zero &&
+                    !IsShellTrayOrSelfWindow(_activeProcessName, _activeWindowClass))
+                {
+                    return root;
+                }
 
                 int exStyle = NativeMethods.GetWindowLong(root, NativeMethods.GWL_EXSTYLE);
                 int style = NativeMethods.GetWindowLong(root, NativeMethods.GWL_STYLE);
@@ -573,14 +605,36 @@ public sealed class KeyboardHookService : IDisposable
         string curCls = _activeWindowClass;
         string proc = IsShellTrayOrSelfWindow(curProc, curCls) ? _lastUserAppProcessName : curProc;
 
-        // Offload lock acquisition, disk save, sound playback, and UI event dispatch off the hook thread!
-        ThreadPool.UnsafeQueueUserWorkItem(_ =>
+        bool rememberNow = rememberForApp && _settings.AutoRememberPerAppState && !string.IsNullOrEmpty(proc);
+        bool savedToDictInline = false;
+        if (rememberNow)
         {
-            if (rememberForApp && _settings.AutoRememberPerAppState && !string.IsNullOrEmpty(proc))
+            _appStateMirror[proc] = enabled;
+            if (Monitor.TryEnter(SettingsService.StateSyncRoot))
             {
-                lock (SettingsService.StateSyncRoot)
+                try
                 {
                     _settings.RememberedAppStates[proc] = enabled;
+                    savedToDictInline = true;
+                }
+                finally
+                {
+                    Monitor.Exit(SettingsService.StateSyncRoot);
+                }
+            }
+        }
+
+        // Offload lock acquisition (when contended), disk save, sound playback, and UI event dispatch off the hook thread!
+        ThreadPool.UnsafeQueueUserWorkItem(_ =>
+        {
+            if (rememberNow)
+            {
+                if (!savedToDictInline)
+                {
+                    lock (SettingsService.StateSyncRoot)
+                    {
+                        _settings.RememberedAppStates[proc] = _appStateMirror.TryGetValue(proc, out bool latest) ? latest : enabled;
+                    }
                 }
                 SettingsService.SaveDebounced(_settings);
             }
@@ -621,6 +675,7 @@ public sealed class KeyboardHookService : IDisposable
     {
         _effectiveEncoding = _settings.Encoding;
         _effectiveMechanism = _settings.Mechanism;
+        RefreshSettingsMirrorNonBlocking();
         MacroEngine.InvalidateCache(_settings);
         IntPtr fg = NativeMethods.GetForegroundWindow();
         if (fg != IntPtr.Zero)
@@ -1119,7 +1174,22 @@ public sealed class KeyboardHookService : IDisposable
         if (!isTrayOrSelf && _settings.SpecialAppRulesEnabled)
         {
             AppRule[] rulesSnapshot;
-            lock (SettingsService.StateSyncRoot) { rulesSnapshot = _settings.AppRules.ToArray(); }
+            if (Monitor.TryEnter(SettingsService.StateSyncRoot))
+            {
+                try
+                {
+                    rulesSnapshot = _settings.AppRules.Count == 0 ? Array.Empty<AppRule>() : _settings.AppRules.ToArray();
+                    _appRulesSnapshot = rulesSnapshot;
+                }
+                finally
+                {
+                    Monitor.Exit(SettingsService.StateSyncRoot);
+                }
+            }
+            else
+            {
+                rulesSnapshot = _appRulesSnapshot;
+            }
             for (int i = 0; i < rulesSnapshot.Length; i++)
             {
                 var rule = rulesSnapshot[i];
@@ -1168,12 +1238,37 @@ public sealed class KeyboardHookService : IDisposable
         {
             bool found;
             bool rememberedV;
-            lock (SettingsService.StateSyncRoot)
+            if (Monitor.TryEnter(SettingsService.StateSyncRoot))
             {
-                found = _settings.RememberedAppStates.TryGetValue(proc, out rememberedV);
+                try
+                {
+                    found = _settings.RememberedAppStates.TryGetValue(proc, out rememberedV);
+                    if (!found)
+                    {
+                        _settings.RememberedAppStates[proc] = desiredV;
+                    }
+                }
+                finally
+                {
+                    Monitor.Exit(SettingsService.StateSyncRoot);
+                }
+                _appStateMirror[proc] = found ? rememberedV : desiredV;
+            }
+            else
+            {
+                found = _appStateMirror.TryGetValue(proc, out rememberedV);
                 if (!found)
                 {
-                    _settings.RememberedAppStates[proc] = desiredV;
+                    _appStateMirror[proc] = desiredV;
+                    string capturedProc = proc;
+                    bool capturedDesired = desiredV;
+                    ThreadPool.UnsafeQueueUserWorkItem(_ =>
+                    {
+                        lock (SettingsService.StateSyncRoot)
+                        {
+                            _settings.RememberedAppStates.TryAdd(capturedProc, capturedDesired);
+                        }
+                    }, null);
                 }
             }
             if (found) desiredV = rememberedV;

@@ -2,170 +2,193 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
     <!-- =========================================================================================
-         RinKey v2.10.0 — LIQUID GLASS 2 (LIGHT)
-         Canvas: pastel aurora mesh. Panels: milky white glass. Popovers: near-opaque.
-         All brushes frozen (no render-thread cost).
+         RinKey v2.11.0 — LIQUID GLASS 3 · AURORA ICE BLUE (LIGHT)
+         Sculptural frosted milky-ice glass, thick pure-white specular rims, iridescent ice-aqua
+         edge glow, glossy 3D Ice-Blue primary capsules & Glacier-Mint secondary capsules.
+         All brushes 100% frozen (zero render-thread allocation).
          ========================================================================================= -->
 
-    <!-- Layer 0: Canvas + aurora glows -->
+    <!-- Layer 0: Pearl-frost ice canvas + soft glacial aurora glows -->
     <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#F2EEF3FB" Offset="0.0"/>
-        <GradientStop Color="#F2E9EFF9" Offset="0.55"/>
-        <GradientStop Color="#F2EAF4F3" Offset="1.0"/>
+        <GradientStop Color="#F6F3F8FE" Offset="0.0"/>
+        <GradientStop Color="#F5EAF3FC" Offset="0.52"/>
+        <GradientStop Color="#F6E8F6F8" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <RadialGradientBrush x:Key="GlassAmbientGlowTopLeftBrush" Center="0.12,0.10" GradientOrigin="0.12,0.10" RadiusX="0.62" RadiusY="0.58" po:Freeze="True">
-        <GradientStop Color="#5993C5FD" Offset="0.0"/>
-        <GradientStop Color="#2667E8F9" Offset="0.5"/>
+    <RadialGradientBrush x:Key="GlassAmbientGlowTopLeftBrush" Center="0.14,0.10" GradientOrigin="0.14,0.10" RadiusX="0.66" RadiusY="0.60" po:Freeze="True">
+        <GradientStop Color="#6E7DD3FC" Offset="0.0"/>
+        <GradientStop Color="#33BAE6FD" Offset="0.52"/>
+        <GradientStop Color="#00BAE6FD" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="GlassAmbientGlowBottomRightBrush" Center="0.88,0.90" GradientOrigin="0.88,0.90" RadiusX="0.65" RadiusY="0.60" po:Freeze="True">
+        <GradientStop Color="#5C5EEAD4" Offset="0.0"/>
+        <GradientStop Color="#2967E8F9" Offset="0.55"/>
         <GradientStop Color="#0067E8F9" Offset="1.0"/>
     </RadialGradientBrush>
 
-    <RadialGradientBrush x:Key="GlassAmbientGlowBottomRightBrush" Center="0.90,0.92" GradientOrigin="0.90,0.92" RadiusX="0.62" RadiusY="0.58" po:Freeze="True">
-        <GradientStop Color="#4D6EE7B7" Offset="0.0"/>
-        <GradientStop Color="#2299F6E4" Offset="0.55"/>
-        <GradientStop Color="#0099F6E4" Offset="1.0"/>
-    </RadialGradientBrush>
-
-    <!-- Layer 1: Frosted milky glass panels -->
+    <!-- Layer 1: Sculptural frosted milky-ice glass panels -->
     <LinearGradientBrush x:Key="SidebarBgBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#B3FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#80FFFFFF" Offset="1.0"/>
+        <GradientStop Color="#C9FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#96F5FAFF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CardBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#B8FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#85FFFFFF" Offset="1.0"/>
+        <GradientStop Color="#D4FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#A3F7FBFF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="TopBarBgBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#C7FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#94FFFFFF" Offset="1.0"/>
+        <GradientStop Color="#DEFFFFFF" Offset="0.0"/>
+        <GradientStop Color="#B0F7FBFF" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Layer 2: High-elevation glass -->
+    <!-- Resting glass pill for sidebar items (distinct frosted capsules like reference checklist rows) -->
+    <LinearGradientBrush x:Key="NavItemRestBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#94FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#61F5FAFF" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="NavItemRestRimBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#E6FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#4793C5FD" Offset="0.6"/>
+        <GradientStop Color="#2E64748B" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- Layer 2: High-elevation frosted glass (popovers, dropdowns, dialogs) -->
     <LinearGradientBrush x:Key="SurfaceBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#FAFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#F5F4F7FC" Offset="1.0"/>
+        <GradientStop Color="#FCFFFFFF" Offset="0.0"/>
+        <GradientStop Color="#F7EFF7FD" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="PopoverGlassBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#FAFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#F5F1F5FB" Offset="1.0"/>
+        <GradientStop Color="#FCFFFFFF" Offset="0.0"/>
+        <GradientStop Color="#F7EDF6FD" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Layer 3: Hover + illuminated active pill -->
+    <!-- Layer 3: Hover + illuminated active ice-blue glass capsule -->
     <LinearGradientBrush x:Key="CardHoverBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#E6FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#BFFFFFFF" Offset="1.0"/>
+        <GradientStop Color="#F2FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#D4EBF7FF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ActiveGlassPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#E6E0F2FE" Offset="1.0"/>
+        <GradientStop Color="#F2DCF2FF" Offset="0.55"/>
+        <GradientStop Color="#E6C7EAFF" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Recessed wells -->
-    <SolidColorBrush x:Key="InputBgBrush" Color="#99FFFFFF" po:Freeze="True"/>
-    <SolidColorBrush x:Key="SegmentBgBrush" Color="#1F64748B" po:Freeze="True"/>
+    <!-- Recessed frosted wells -->
+    <SolidColorBrush x:Key="InputBgBrush" Color="#BDFFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SegmentBgBrush" Color="#245B7A9C" po:Freeze="True"/>
 
-    <!-- Specular rim lighting -->
-    <SolidColorBrush x:Key="BorderBrush" Color="#3364748B" po:Freeze="True"/>
-    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#1F64748B" po:Freeze="True"/>
+    <!-- Thick sculptural white specular rims & iridescent ice-aurora edges -->
+    <SolidColorBrush x:Key="BorderBrush" Color="#3D6482A6" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#226482A6" po:Freeze="True"/>
 
     <LinearGradientBrush x:Key="GlassDividerBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#0064748B" Offset="0.0"/>
-        <GradientStop Color="#4064748B" Offset="0.5"/>
-        <GradientStop Color="#0064748B" Offset="1.0"/>
+        <GradientStop Color="#006482A6" Offset="0.0"/>
+        <GradientStop Color="#476482A6" Offset="0.5"/>
+        <GradientStop Color="#006482A6" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlassInnerSheenBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
         <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#FFFFFFFF" Offset="0.3"/>
-        <GradientStop Color="#B3FFFFFF" Offset="0.7"/>
+        <GradientStop Color="#FFFFFFFF" Offset="0.28"/>
+        <GradientStop Color="#D9FFFFFF" Offset="0.72"/>
         <GradientStop Color="#00FFFFFF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="WindowRimBorderBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#5994A3B8" Offset="0.45"/>
-        <GradientStop Color="#4D64748B" Offset="1.0"/>
+        <GradientStop Color="#D9E0F2FE" Offset="0.38"/>
+        <GradientStop Color="#8C7DD3FC" Offset="0.75"/>
+        <GradientStop Color="#735EEAD4" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CardRimBorderBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#4094A3B8" Offset="0.5"/>
-        <GradientStop Color="#3364748B" Offset="1.0"/>
+        <GradientStop Color="#BFDBEAFE" Offset="0.45"/>
+        <GradientStop Color="#667DD3FC" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="IridescentRimBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
+        <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
+        <GradientStop Color="#CC7DD3FC" Offset="0.35"/>
+        <GradientStop Color="#B338BDF8" Offset="0.68"/>
+        <GradientStop Color="#B32DD4BF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CardHoverRimBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#8038BDF8" Offset="0.5"/>
-        <GradientStop Color="#5964748B" Offset="1.0"/>
+        <GradientStop Color="#CC38BDF8" Offset="0.48"/>
+        <GradientStop Color="#992DD4BF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="PopupRimBorderBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#4D94A3B8" Offset="0.5"/>
-        <GradientStop Color="#4064748B" Offset="1.0"/>
+        <GradientStop Color="#A6BAE6FD" Offset="0.48"/>
+        <GradientStop Color="#737DD3FC" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ActivePillRimBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
         <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
-        <GradientStop Color="#990EA5E9" Offset="0.5"/>
-        <GradientStop Color="#590284C7" Offset="1.0"/>
+        <GradientStop Color="#CC38BDF8" Offset="0.5"/>
+        <GradientStop Color="#8C0284C7" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Typography -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0B1324" po:Freeze="True"/>
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#33445B" po:Freeze="True"/>
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#556982" po:Freeze="True"/>
+    <!-- Typography (crisp deep glacial navy for WCAG AA readability on milky glass) -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0B172A" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#314760" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#566E88" po:Freeze="True"/>
 
-    <!-- Accent -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#0277C2" po:Freeze="True"/>
-    <SolidColorBrush x:Key="AccentHoverBrush" Color="#03629E" po:Freeze="True"/>
-    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#260284C7" po:Freeze="True"/>
+    <!-- Primary Accent: Glossy Ice Blue ("Xanh băng") -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#0B84D8" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#076EB8" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#2938BDF8" po:Freeze="True"/>
     <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" po:Freeze="True"/>
     <LinearGradientBrush x:Key="AccentPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#38AEF0" Offset="0.0"/>
-        <GradientStop Color="#0A8AD6" Offset="0.5"/>
-        <GradientStop Color="#0670B5" Offset="1.0"/>
+        <GradientStop Color="#5CCBFF" Offset="0.0"/>
+        <GradientStop Color="#1E9FF0" Offset="0.52"/>
+        <GradientStop Color="#0A7CD1" Offset="1.0"/>
     </LinearGradientBrush>
 
-    <!-- Semantic status tokens -->
-    <SolidColorBrush x:Key="GreenVBrush" Color="#047857" po:Freeze="True"/>
-    <SolidColorBrush x:Key="GreenVSubtleBrush" Color="#2410B981" po:Freeze="True"/>
+    <!-- Secondary Accent: Glossy Glacier Mint-Aqua (like reference secondary capsule) -->
+    <SolidColorBrush x:Key="GreenVBrush" Color="#0A8778" po:Freeze="True"/>
+    <SolidColorBrush x:Key="GreenVSubtleBrush" Color="#2914B8A6" po:Freeze="True"/>
     <LinearGradientBrush x:Key="GreenVPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#16B67F" Offset="0.0"/>
-        <GradientStop Color="#0B9468" Offset="0.55"/>
-        <GradientStop Color="#077A55" Offset="1.0"/>
+        <GradientStop Color="#2AD6BE" Offset="0.0"/>
+        <GradientStop Color="#10B09B" Offset="0.55"/>
+        <GradientStop Color="#0A8F7E" Offset="1.0"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="GreenVRimBrush" Color="#6EE7B7" po:Freeze="True"/>
+    <SolidColorBrush x:Key="GreenVRimBrush" Color="#7CEEE0" po:Freeze="True"/>
 
+    <!-- Hook / Mode Glossy Ice-Sky Capsule -->
     <LinearGradientBrush x:Key="HookPillBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#1C9BD6" Offset="0.0"/>
-        <GradientStop Color="#0E7FB4" Offset="0.55"/>
-        <GradientStop Color="#0B6693" Offset="1.0"/>
+        <GradientStop Color="#52C4FA" Offset="0.0"/>
+        <GradientStop Color="#1A97E6" Offset="0.55"/>
+        <GradientStop Color="#0B76BF" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="SlateEBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#64748B" Offset="0.0"/>
-        <GradientStop Color="#475569" Offset="1.0"/>
+        <GradientStop Color="#6C809A" Offset="0.0"/>
+        <GradientStop Color="#4D5F78" Offset="1.0"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="SlateERimBrush" Color="#CBD5E1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SlateERimBrush" Color="#D4E2F0" po:Freeze="True"/>
 
     <SolidColorBrush x:Key="RedEBrush" Color="#DC2626" po:Freeze="True"/>
     <SolidColorBrush x:Key="RedESubtleBrush" Color="#1FDC2626" po:Freeze="True"/>
 
-    <SolidColorBrush x:Key="CadAccentBrush" Color="#047857" po:Freeze="True"/>
-    <SolidColorBrush x:Key="CadBannerBgBrush" Color="#1F10B981" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CadAccentBrush" Color="#0B8778" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CadBannerBgBrush" Color="#2214B8A6" po:Freeze="True"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#B45309" po:Freeze="True"/>
     <SolidColorBrush x:Key="WarningSubtleBrush" Color="#24F59E0B" po:Freeze="True"/>
-    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#5964748B" po:Freeze="True"/>
-    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#8C64748B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#596482A6" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#8C4B6B90" po:Freeze="True"/>
 
     <LinearGradientBrush x:Key="HeaderStripeBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
-        <GradientStop Color="#0EA5E9" Offset="0"/>
-        <GradientStop Color="#0284C7" Offset="0.5"/>
-        <GradientStop Color="#10B981" Offset="1"/>
+        <GradientStop Color="#5CCBFF" Offset="0"/>
+        <GradientStop Color="#1E9FF0" Offset="0.5"/>
+        <GradientStop Color="#2AD6BE" Offset="1"/>
     </LinearGradientBrush>
 </ResourceDictionary>

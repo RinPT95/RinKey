@@ -442,8 +442,8 @@ public partial class MainWindow : Window
 
         if (HdrVersionHistory != null)
             HdrVersionHistory.Text = en
-                ? $"Version History (24 releases: v1.0.0 → v{SystemService.CurrentVersion})"
-                : $"Lịch sử cập nhật (24 phiên bản: v1.0.0 → v{SystemService.CurrentVersion})";
+                ? $"Version History (25 releases: v1.0.0 → v{SystemService.CurrentVersion})"
+                : $"Lịch sử cập nhật (25 phiên bản: v1.0.0 → v{SystemService.CurrentVersion})";
     }
 
     private static string FormatCleanProcessLabel(string? rawProc)
@@ -818,10 +818,10 @@ public partial class MainWindow : Window
         if (RootWindowBorder != null)
         {
             bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(20);
+            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(28);
             // WM_GETMINMAXINFO already clamps the maximized window to the monitor work area, so zero padding is needed.
             RootWindowBorder.Padding = isMax ? new Thickness(_maxInfoHooked ? 0 : 6) : new Thickness(0);
-            RootWindowBorder.BorderThickness = isMax && _maxInfoHooked ? new Thickness(0) : new Thickness(1.2);
+            RootWindowBorder.BorderThickness = isMax && _maxInfoHooked ? new Thickness(0) : new Thickness(1.35);
         }
 
         // v2.8.4: zoom back out from the taskbar when restored from minimized.
