@@ -96,7 +96,7 @@ public final class RinSettingsWindowController: NSWindowController, NSTableViewD
 
         headerBox.addSubview(makeLabel("CHẾ ĐỘ GÕ", frame: NSRect(x: 14, y: 43, width: 95, height: 16), size: 10.5, secondary: true))
         segModeVE = NSSegmentedControl(labels: ["V · Vie", "E · Eng"], trackingMode: .selectOne, target: self, action: #selector(onModeVEChanged))
-        segModeVE.selectedSegmentTintColor = NSColor(calibratedRed: 0.12, green: 0.62, blue: 0.94, alpha: 1.0)
+        segModeVE.selectedSegmentBezelColor = NSColor(calibratedRed: 0.17, green: 0.54, blue: 0.91, alpha: 1.0)
         segModeVE.frame = NSRect(x: 14, y: 13, width: 202, height: 26)
         headerBox.addSubview(segModeVE)
 
